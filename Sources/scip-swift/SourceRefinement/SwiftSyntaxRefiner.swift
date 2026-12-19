@@ -1,4 +1,5 @@
 import Foundation
+import IndexStoreDB
 import SwiftParser
 import SwiftSyntax
 
@@ -14,6 +15,7 @@ struct SwiftSyntaxRefiner {
 
   private let tokenEndColumns: [Int: [Int: Int]]
   private let docComments: [Int: [Int: String]]
+  private let declaredVisibilities: [Int: [Int: DeclaredVisibility]]
   private let source: String
   private let syntaxTree: SourceFileSyntax
 
@@ -54,7 +56,15 @@ struct SwiftSyntaxRefiner {
       }
     }
 
+    var visibilities: [Int: [Int: DeclaredVisibility]] = [:]
+    for (anchor, declared) in DeclaredVisibility.declarations(in: tree) {
+      let offset = anchor.positionAfterSkippingLeadingTrivia.utf8Offset
+      let line = Self.line(ofOffset: offset, lineStarts: lineStarts)
+      visibilities[line, default: [:]][offset - lineStarts[line - 1]] = declared
+    }
+
     tokenEndColumns = map
+    declaredVisibilities = visibilities
     docComments = docs
     self.source = source
     self.syntaxTree = tree
@@ -80,6 +90,14 @@ struct SwiftSyntaxRefiner {
   func documentation(line: Int, utf8Column: Int) -> String? {
     guard line >= 1, utf8Column >= 1 else { return nil }
     return docComments[line]?[utf8Column - 1]
+  }
+
+  /// Same lookup contract as `exactEndColumn`: the visibility declared for `symbol`, defined at
+  /// this anchor, or `.unspecifiedVisibility` on a miss.
+  func visibility(of symbol: Symbol, line: Int, utf8Column: Int) -> Scip_Visibility {
+    guard line >= 1, utf8Column >= 1 else { return .unspecifiedVisibility }
+    return declaredVisibilities[line]?[utf8Column - 1]?.visibility(of: symbol)
+      ?? .unspecifiedVisibility
   }
 
   private static func declarations(in node: Syntax) -> [DeclSyntax] {

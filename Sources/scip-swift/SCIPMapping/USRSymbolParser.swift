@@ -183,6 +183,7 @@ enum USRSymbolParser {
       }
 
       guard let word = cursor.readWord() else { return nil }
+      cursor.skipPrivateDiscriminator()
 
       if cursor.isAtEnd {
         // The signature region is absent only for context-ish USRs; treat the word as the
@@ -469,105 +470,68 @@ enum USRSymbolParser {
       index += 2
     }
 
-    /// Reads one length-prefixed word (`<decimal-length><word>`), validating the claimed
-    /// length against the remaining input. `00`-prefixed lengths introduce a punycode word
-    /// (`00<length><punycode>`), decoded in place; a bare leading `0` introduces a
-    /// word-substituted identifier (`0<parts>`), decoded from the word table.
+    /// Reads one identifier as the Swift demangler does (`Demangler::demangleIdentifier`): a
+    /// length-prefixed literal (`5Order`), a punycode literal (`00<length><punycode>`), or a
+    /// word-substituted identifier (`0<parts>`). The parts are references to earlier words,
+    /// lowercase for all but the last and uppercase for the last, between literals; a `0` ends
+    /// an identifier whose last part is a reference. nil when the input isn't an identifier.
     mutating func readWord() -> String? {
+      guard let first = peek(), first.isASCII, first.isNumber else { return nil }
+      var isPunycode = false
+      var hasWordReferences = false
+      if first == "0" {
+        advance()
+        isPunycode = peek() == "0"
+        hasWordReferences = !isPunycode
+        if isPunycode { advance() }
+      }
+
+      var identifier = ""
+      repeat {
+        while hasWordReferences, let letter = peek(), letter.isASCII, letter.isLetter,
+          let ascii = letter.asciiValue
+        {
+          let isLast = letter.isUppercase
+          let reference = Int(ascii - UInt8(ascii: isLast ? "A" : "a"))
+          guard reference < wordTable.count else { return nil }
+          identifier += wordTable[reference]
+          hasWordReferences = !isLast
+          advance()
+        }
+        if consume(prefix: "0") { break }
+        guard let literal = readLiteral(isPunycode: isPunycode) else { return nil }
+        identifier += literal
+      } while hasWordReferences
+      return identifier.isEmpty ? nil : identifier
+    }
+
+    /// Reads `<length><text>`. The words of a plain literal join the word table; those of an
+    /// assembled identifier or of a punycode literal don't.
+    private mutating func readLiteral(isPunycode: Bool) -> String? {
       var digits = ""
       while let next = peek(), next.isNumber, next.isASCII {
         digits.append(next)
         advance()
       }
-      guard !digits.isEmpty, digits.count <= 4 else { return nil }
-      guard scalars.count - index > 0 else { return nil }
-
-      if digits == "0" {
-        let word = readSubstitutedWord()
-        if let word { wordTable.addWords(of: word) }
-        return word
-      }
-
-      guard let word = readLengthPrefixedSegment(digits: digits) else { return nil }
-      wordTable.addWords(of: word)
-      return word
-    }
-
-    /// Reads one `0`-prefixed word-substituted identifier (docs/ABI Mangling.rst): a
-    /// sequence of word references — lowercase `a`-`z` for all but the final reference,
-    /// uppercase for the final one — interleaved with length-prefixed literal segments,
-    /// over the words of every identifier mangled so far in this USR. A final word
-    /// reference with no literal after it is terminated by a literal `0`.
-    ///
-    /// An uppercase letter whose index names no mangled word is NOT part of the identifier
-    /// (the retroactive `E` marker directly after the last segment is exactly such a
-    /// letter), so the identifier ends there without consuming it. Known residual ambiguity
-    /// (T-02-01 fail-soft): with five or more mangled words a marker letter can alias a
-    /// valid reference index; such a USR mis-parses or misses into the D-06 fallback, never
-    /// into a crash.
-    private mutating func readSubstitutedWord() -> String? {
-      var parts = ""
-      while let next = peek() {
-        if let ascii = next.asciiValue {
-          if ascii >= UInt8(ascii: "a"), ascii <= UInt8(ascii: "z") {
-            let index = Int(ascii - UInt8(ascii: "a"))
-            guard index < wordTable.count else { return nil }
-            parts += wordTable[index]
-            advance()
-            continue
-          }
-          if ascii >= UInt8(ascii: "A"), ascii <= UInt8(ascii: "Z") {
-            let index = Int(ascii - UInt8(ascii: "A"))
-            guard index < wordTable.count else { break }
-            parts += wordTable[index]
-            advance()
-            continue
-          }
-        }
-        if next.isNumber, next.isASCII {
-          var digits = ""
-          while let digit = peek(), digit.isNumber, digit.isASCII {
-            digits.append(digit)
-            advance()
-          }
-          if digits == "0" {
-            // The grammar's terminator: a final word reference with no literal after it
-            // (literal run-lengths never carry a leading zero, so a bare `0` cannot be one).
-            break
-          }
-          guard digits.count <= 4, let literal = readLengthPrefixedSegment(digits: digits)
-          else { return nil }
-          parts += literal
-          continue
-        }
-        break
-      }
-      guard !parts.isEmpty else { return nil }
-      return parts
-    }
-
-    /// Reads the payload after a digit prefix: a plain length-prefixed word, or a punycode
-    /// word when the prefix starts with `00`. Does not touch the word table — callers
-    /// register the assembled identifier once.
-    private mutating func readLengthPrefixedSegment(digits: String) -> String? {
-      if digits.hasPrefix("00") {
-        // Punycode word: the digits after `00` give the encoded length. The punycode output
-        // alphabet (`a`-`z`, `A`-`J`) contains no digits, so the decimal length is
-        // self-delimiting; ordinary word lengths never carry a leading zero.
-        guard digits.count >= 3, let length = Int(digits.dropFirst(2)), length > 0,
-          scalars.count - index >= length
-        else { return nil }
-        let encoded = Array(scalars[index..<(index + length)])
-        index += length
-        return USRSymbolParser.decodePunycodeWord(encoded)
-      }
-
-      guard let length = Int(digits) else { return nil }
-      guard scalars.count - index >= length, length > 0 else { return nil }
-      let word = String(scalars[index..<(index + length)])
-      guard word.allSatisfy(isWordCharacter) else { return nil }
+      guard digits.count <= 4, let length = Int(digits), length > 0 else { return nil }
+      if isPunycode { _ = consume(prefix: "_") }
+      guard scalars.count - index >= length else { return nil }
+      let text = Array(scalars[index..<(index + length)])
       index += length
-      return word
+      if isPunycode { return USRSymbolParser.decodePunycodeWord(text) }
+      guard text.allSatisfy(isWordCharacter) else { return nil }
+      wordTable.addWords(of: String(text))
+      return String(text)
+    }
+
+    /// Skips the discriminator of a `private` or `fileprivate` declaration, which follows its
+    /// name: an identifier that starts with `_`, then `LL`.
+    mutating func skipPrivateDiscriminator() {
+      var lookahead = self
+      guard let discriminator = lookahead.readWord(), discriminator.hasPrefix("_"),
+        lookahead.consume(prefix: "LL")
+      else { return }
+      self = lookahead
     }
 
     func isWordCharacter(_ character: Character) -> Bool {
@@ -575,43 +539,26 @@ enum USRSymbolParser {
     }
   }
 
-  /// The word-substitution table for one USR (docs/ABI Mangling.rst): identifiers split at
-  /// underscores and at an uppercase letter following a non-uppercase character; new words
-  /// append in first-appearance order (the grammar caps substitution references at 26).
+  /// The words of one USR's literals, which later identifiers refer to by position
+  /// (docs/ABI/Mangling.rst). A word starts at any character but a digit or `_`, and ends at a
+  /// `_` or before an uppercase letter that follows a character that isn't one. Words of one
+  /// character are left out, and the table holds 26.
   private struct WordTable {
-    private(set) var words: [String] = []
+    private var words: [String] = []
 
     var count: Int { words.count }
 
-    subscript(index: Int) -> String {
-      words[index]
-    }
+    subscript(index: Int) -> String { words[index] }
 
-    mutating func addWords(of identifier: String) {
-      var current = ""
-      var previousWasUppercase = false
-
-      func flush() {
-        if !current.isEmpty, !words.contains(current) {
-          words.append(current)
+    mutating func addWords(of literal: String) {
+      var word = ""
+      for character in literal + "_" {
+        if let last = word.last, character == "_" || (character.isUppercase && !last.isUppercase) {
+          if word.count >= 2, words.count < 26 { words.append(word) }
+          word = ""
         }
-        current = ""
+        if !word.isEmpty || !(character.isNumber || character == "_") { word.append(character) }
       }
-
-      for character in identifier {
-        if character == "_" {
-          flush()
-          previousWasUppercase = false
-          continue
-        }
-        let isUppercaseLetter = character.isASCII && character.isLetter && character.isUppercase
-        if isUppercaseLetter, !previousWasUppercase, !current.isEmpty {
-          flush()
-        }
-        current.append(character)
-        previousWasUppercase = isUppercaseLetter
-      }
-      flush()
     }
   }
 }

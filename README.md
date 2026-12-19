@@ -1,6 +1,18 @@
 <!-- generated-by: gsd-doc-writer -->
 # scip-swift
 
+> **This is a fork** of [jarvis-intelligence/scip-swift](https://github.com/jarvis-intelligence/scip-swift)
+> for the Tectum project. It writes `SymbolInformation.visibility`
+> ([scip-code/scip#532](https://github.com/scip-code/scip/pull/532)), reads an index store another
+> build made (`--index-store-path`), works with Swift 6.4's build system, and spells private names
+> and names with repeated words in full. Install it from a tag:
+>
+> ```sh
+> git clone --branch v0.3.0-visibility.1 https://github.com/Tyler-Keith-Thompson/scip-swift.git
+> cd scip-swift
+> swift build -c release   # .build/release/scip-swift
+> ```
+
 A [SCIP](https://github.com/sourcegraph/scip) indexer for Swift. It converts a Swift repo's build
 index into genuine `scip.proto` output — real protobuf `Index`/`Document`/`Symbol`/`Occurrence`
 messages, consumable by any standard SCIP tool (the `scip` CLI, `codeintel`, Sourcegraph, editor
@@ -70,6 +82,7 @@ Options:
 | `--scheme <name>` | Xcode scheme to build (only for `xcodebuild`; auto-detected if the project has exactly one scheme) |
 | `--cache-dir <path>` | Directory for the incremental index cache (default: `<repo>/.scip-cache`). Passing this flag enables the persistent cache |
 | `--index-only` | Skip the build step and read an existing IndexStore directly (from the cache directory) |
+| `--index-store-path <path>` | Read this IndexStore instead of building, such as Xcode's `<DerivedData>/Index.noindex/DataStore` or SwiftPM's `.build/debug/index/store`. In a monorepo, pass the repository's root as the repo path: document paths are relative to it |
 | `--version` | Print the converter version and the Swift toolchain version it was built against |
 
 ### Indexing multiple repos
@@ -97,10 +110,11 @@ to a persistent cache:
   reprocesses what changed.
 - The cache is invalidated wholesale when the Swift toolchain version, `scip-swift` version,
   indexstore-db revision, build backend, or the emitted symbol format version
-  (`symbolFormatVersion`, currently 5 — format 1 is the raw-USR era, format 2 the canonical
+  (`symbolFormatVersion`, currently 6 — format 1 is the raw-USR era, format 2 the canonical
   descriptor-chain scheme, format 3 composite path+content-hash cache keys, format 4 import
   occurrences + Test bits, format 5 relationship bytes: type-level is_implementation edges,
-  relationship-target external symbols, and stdlib-protocol canonical forms) changes
+  relationship-target external symbols, and stdlib-protocol canonical forms, format 6 visibility
+  and demangler-exact names) changes
   (recorded in `manifest.json`). A manifest that fails
   to decode — e.g. written by an older engine without
   the current fields — is treated as no manifest: the cache is discarded wholesale, so

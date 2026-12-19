@@ -164,6 +164,83 @@ public nonisolated enum Scip_PositionEncoding: SwiftProtobuf.Enum, Swift.CaseIte
 
 }
 
+/// Visibility describes who may access a symbol according to the access rules of
+/// its language, as declared in the source code or implied by the language's
+/// defaults (for example, Java members without a modifier are package-private,
+/// while TypeScript class members without a modifier are public).
+///
+/// The value describes the symbol's own declaration. It does not account for
+/// the visibility of enclosing symbols: a public method of a private class is
+/// still `Public`. Consumers that need to know whether a symbol is reachable from
+/// outside its package can combine this field with the visibility of the
+/// enclosing symbols.
+///
+/// When an access modifier does not map exactly to one of the values below,
+/// indexers should pick the value that best describes access from outside the
+/// declaring package. For example, C# `protected internal` is `Protected`, and
+/// C# `private protected` is `Package`.
+public nonisolated enum Scip_Visibility: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecifiedVisibility // = 0
+
+  /// Accessible wherever the enclosing symbol is accessible. For example:
+  /// `public` in Java, C#, Kotlin and TypeScript, TypeScript and JavaScript
+  /// module members that are exported, Go exported identifiers and Rust `pub`.
+  case `public` // = 1
+
+  /// Accessible from the declaring type and its subtypes. For example:
+  /// `protected` in Java, C#, Kotlin, TypeScript and PHP.
+  case protected // = 2
+
+  /// Accessible only from the declaring type, file or module. For example:
+  /// `private` in Java, C#, Kotlin and TypeScript, ECMAScript `#private` class
+  /// members, TypeScript and JavaScript module members that are not exported,
+  /// and Rust items without `pub`.
+  case `private` // = 3
+
+  /// Accessible from the declaring package, module, assembly or crate. For
+  /// example: Java members without an access modifier, Go unexported
+  /// identifiers, `internal` in C# and Kotlin, and Rust `pub(crate)`.
+  case packagePrivate // = 4
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecifiedVisibility
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecifiedVisibility
+    case 1: self = .public
+    case 2: self = .protected
+    case 3: self = .private
+    case 4: self = .packagePrivate
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecifiedVisibility: return 0
+    case .public: return 1
+    case .protected: return 2
+    case .private: return 3
+    case .packagePrivate: return 4
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [Scip_Visibility] = [
+    .unspecifiedVisibility,
+    .public,
+    .protected,
+    .private,
+    .packagePrivate,
+  ]
+
+}
+
 /// SymbolRole declares what "role" a symbol has in an occurrence. A role is
 /// encoded as a bitset where each bit represents a different role. For example,
 /// to determine if the `Import` role is set, test whether the second bit of the
@@ -1508,6 +1585,13 @@ public nonisolated struct Scip_SymbolInformation: Sendable {
   /// symbol.
   public var enclosingSymbol: String = String()
 
+  /// (optional) The declared visibility of this symbol, see `Visibility`.
+  ///
+  /// Indexers should leave this field empty when the language has no notion of
+  /// visibility for this kind of symbol, for example parameters or type
+  /// parameters.
+  public var visibility: Scip_Visibility = .unspecifiedVisibility
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   /// (optional) Kind represents the fine-grained category of a symbol, suitable for presenting
@@ -2420,6 +2504,10 @@ nonisolated extension Scip_PositionEncoding: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0UnspecifiedPositionEncoding\0\u{1}UTF8CodeUnitOffsetFromLineStart\0\u{1}UTF16CodeUnitOffsetFromLineStart\0\u{1}UTF32CodeUnitOffsetFromLineStart\0")
 }
 
+nonisolated extension Scip_Visibility: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0UnspecifiedVisibility\0\u{1}Public\0\u{1}Protected\0\u{1}Private\0\u{1}PackagePrivate\0")
+}
+
 nonisolated extension Scip_SymbolRole: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0UnspecifiedSymbolRole\0\u{1}Definition\0\u{1}Import\0\u{2}\u{2}WriteAccess\0\u{2}\u{4}ReadAccess\0\u{2}\u{8}Generated\0\u{2}\u{10}Test\0\u{2} ForwardDefinition\0")
 }
@@ -2798,7 +2886,7 @@ nonisolated extension Scip_Signature: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 nonisolated extension Scip_SymbolInformation: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SymbolInformation"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}symbol\0\u{2}\u{2}documentation\0\u{1}relationships\0\u{1}kind\0\u{3}display_name\0\u{3}signature_documentation\0\u{3}enclosing_symbol\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}symbol\0\u{2}\u{2}documentation\0\u{1}relationships\0\u{1}kind\0\u{3}display_name\0\u{3}signature_documentation\0\u{3}enclosing_symbol\0\u{1}visibility\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2813,6 +2901,7 @@ nonisolated extension Scip_SymbolInformation: SwiftProtobuf.Message, SwiftProtob
       case 6: try { try decoder.decodeSingularStringField(value: &self.displayName) }()
       case 7: try { try decoder.decodeSingularMessageField(value: &self._signatureDocumentation) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.enclosingSymbol) }()
+      case 9: try { try decoder.decodeSingularEnumField(value: &self.visibility) }()
       default: break
       }
     }
@@ -2844,6 +2933,9 @@ nonisolated extension Scip_SymbolInformation: SwiftProtobuf.Message, SwiftProtob
     if !self.enclosingSymbol.isEmpty {
       try visitor.visitSingularStringField(value: self.enclosingSymbol, fieldNumber: 8)
     }
+    if self.visibility != .unspecifiedVisibility {
+      try visitor.visitSingularEnumField(value: self.visibility, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2855,6 +2947,7 @@ nonisolated extension Scip_SymbolInformation: SwiftProtobuf.Message, SwiftProtob
     if lhs.displayName != rhs.displayName {return false}
     if lhs._signatureDocumentation != rhs._signatureDocumentation {return false}
     if lhs.enclosingSymbol != rhs.enclosingSymbol {return false}
+    if lhs.visibility != rhs.visibility {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

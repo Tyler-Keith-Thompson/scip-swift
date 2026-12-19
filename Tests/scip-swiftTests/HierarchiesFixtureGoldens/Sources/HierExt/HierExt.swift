@@ -77,7 +77,7 @@
   }
   
   func extCallerOfCaller() {
-//     ^^^^^^^^^^^^^^^^^ definition scip-swift swiftpm HierExt . extCallerOf().
+//     ^^^^^^^^^^^^^^^^^ definition scip-swift swiftpm HierExt . extCallerOfCaller().
 //                       kind Function
 //                       display_name HierExt.extCallerOfCaller() -> ()
 //                       signature_documentation

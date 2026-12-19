@@ -33,6 +33,9 @@ enum BuildError: Error, CustomStringConvertible {
   /// `--index-only` was used but no IndexStore was found at the expected persistent path.
   case indexStoreNotFoundForIndexOnly(expectedPath: String)
 
+  /// `--index-store-path` names nothing.
+  case indexStoreNotFound(path: String)
+
   var description: String {
     switch self {
     case .cannotDetectBuildSystem(let repoPath):
@@ -75,6 +78,9 @@ enum BuildError: Error, CustomStringConvertible {
         sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
           3. Verify with: xcrun --find swift
         """
+    case .indexStoreNotFound(let path):
+      return "--index-store-path \(path) doesn't exist."
+
     case .indexStoreNotFoundForIndexOnly(let expectedPath):
       return """
         --index-only was used but no IndexStore was found at \(expectedPath). \

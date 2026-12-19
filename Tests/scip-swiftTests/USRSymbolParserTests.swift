@@ -99,6 +99,30 @@ struct USRSymbolParserTests {
     #expect(symbol == "scip-swift swiftpm SchemeFixture . Box#describe().")
   }
 
+  @Test(
+    "names with repeated words and private names decode as swift-demangle decodes them",
+    arguments: [
+      ("s:7HierExt011extCallerOfD0yyF", [], "extCallerOfCaller"),
+      (
+        "s:1V12PublicStructV010internalInA9ExtensionyyF", ["PublicStruct"],
+        "internalInPublicExtension"
+      ),
+      (
+        "s:1V12PublicStructV22privateExtensionMethod33_BB684156DFB0909E43A06CAC234A41EFLLyyF",
+        ["PublicStruct"], "privateExtensionMethod"
+      ),
+      (
+        "s:1V13PrivateStruct33_BB684156DFB0909E43A06CAC234A41EFLLV015defaultMethodOfA0yyF",
+        ["PrivateStruct"], "defaultMethodOfPrivate"
+      ),
+    ] as [(String, [String], String)])
+  func repeatedWordsAndPrivateNames(usr: String, containers: [String], name: String) throws {
+    let actual = try #require(USRSymbolParser.parse(usr))
+
+    #expect(actual.containers.map(\.name) == containers)
+    #expect(actual.name == name)
+  }
+
   @Test("fully substituted extending module uses the trailing-0 terminator form")
   func substitutedWordTerminatorForm() throws {
     // `0aB0`: My(word 0) + Mod(word 1, final ref) + the grammar's literal-`0` terminator

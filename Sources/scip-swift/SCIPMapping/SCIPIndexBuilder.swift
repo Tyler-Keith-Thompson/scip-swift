@@ -72,7 +72,7 @@ struct SCIPIndexBuilder {
     // Phase A (D-07): a light definitions pre-pass fills the USR-keyed overload table before
     // any document is emitted, so definitions and references render identical strings by
     // construction (Pitfall 4 — the lint missingSymbolForOccurrenceError contract).
-    let overloadTable = buildOverloadTable(indexStoreDB: indexStoreDB)
+    let (overloadTable, compiledModules) = surveyDefinitions(indexStoreDB: indexStoreDB)
 
     // D-10 / T-02-04 (02-02 Task 3): the overload-table fingerprint is a GLOBAL cache
     // validation key. Documents are keyed by their own file's composite (relativePath,
@@ -83,7 +83,9 @@ struct SCIPIndexBuilder {
     // path. `isCompatibleWith` deliberately does not carry this key: it depends on the opened
     // store, which the caller cannot know before the build.
     if let cacheStore {
-      let fingerprint = overloadTable.cacheValidationFingerprint()
+      // Which modules the repository compiles decides how an unchanged file's imports render.
+      let fingerprint = ([overloadTable.cacheValidationFingerprint()] + compiledModules.sorted())
+        .joined(separator: " ")
       if let manifest = cacheStore.loadManifest() {
         if manifest.overloadTableFingerprint != fingerprint {
           try? cacheStore.invalidateAll()
@@ -141,6 +143,7 @@ struct SCIPIndexBuilder {
             indexStoreDB: indexStoreDB,
             demangler: demangler,
             overloadTable: overloadTable,
+            compiledModules: compiledModules,
             referencedSymbols: &referencedSymbols,
             systemReferencedSymbols: &systemReferencedSymbols
           ) {
@@ -160,6 +163,7 @@ struct SCIPIndexBuilder {
           indexStoreDB: indexStoreDB,
           demangler: demangler,
           overloadTable: overloadTable,
+          compiledModules: compiledModules,
           referencedSymbols: &referencedSymbols,
           systemReferencedSymbols: &systemReferencedSymbols
         ) {
@@ -277,13 +281,20 @@ struct SCIPIndexBuilder {
   /// group identity and source position into one `OverloadTable`. Light by design — it reads
   /// the store's per-file occurrence streams once, filters to definitions, and touches
   /// nothing else (no refiner, no demangler, no display names).
-  private func buildOverloadTable(indexStoreDB: IndexStoreDB) -> OverloadTable {
+  ///
+  /// Also returns the modules the repository's own files were compiled into, so an import of one
+  /// is known as repo-local wherever its package or Xcode project sits.
+  private func surveyDefinitions(
+    indexStoreDB: IndexStoreDB
+  ) -> (overloads: OverloadTable, modules: Set<String>) {
     var definitions: [OverloadTable.Definition] = []
+    var modules: Set<String> = []
     for filePath in SwiftFileDiscovery.swiftFiles(underRepoPath: repoPath) {
       for occurrence in indexStoreDB.symbolOccurrences(inFilePath: filePath)
       where occurrence.roles.contains(.definition)
         && !occurrence.symbol.properties.contains(.local)
       {
+        modules.insert(occurrence.location.moduleName)
         guard let parsed = USRSymbolParser.parse(occurrence.symbol.usr),
           let kind = USRSymbolMapper.declKind(for: occurrence.symbol),
           let name = USRSymbolMapper.sourceName(parsed: parsed, symbol: occurrence.symbol)
@@ -301,7 +312,7 @@ struct SCIPIndexBuilder {
           ))
       }
     }
-    return OverloadTable(definitions: definitions)
+    return (OverloadTable(definitions: definitions), modules)
   }
 
   /// Source position of one definition occurrence — the ordering key for both the overload
@@ -362,6 +373,7 @@ struct SCIPIndexBuilder {
     indexStoreDB: IndexStoreDB,
     demangler: USRDemangler?,
     overloadTable: OverloadTable,
+    compiledModules: Set<String>,
     referencedSymbols: inout [String: Scip_SymbolInformation],
     systemReferencedSymbols: inout [String: Scip_SymbolInformation]
   ) -> (document: Scip_Document, usrSideMap: [String: String])? {
@@ -408,7 +420,8 @@ struct SCIPIndexBuilder {
         : canonicalSymbolString(
           for: symbol,
           isSystemLocation: Self.effectiveIsSystemLocation(
-            for: symbol, storeReported: occurrence.location.isSystem, packageTargets: packageTargets),
+            for: symbol, storeReported: occurrence.location.isSystem,
+            packageTargets: packageTargets, compiledModules: compiledModules),
           locationModuleName: occurrence.location.moduleName,
           overloadIndex: overloadIndex,
           fallbackRecorder: fallbackRecorder
@@ -454,6 +467,11 @@ struct SCIPIndexBuilder {
         )
       {
         symbolInformation.documentation = [doc]
+      }
+
+      if !isLocal, occurrence.roles.contains(.definition), let refiner {
+        symbolInformation.visibility = refiner.visibility(
+          of: symbol, line: occurrence.location.line, utf8Column: occurrence.location.utf8Column)
       }
 
       if isLocal, let childOfRelation = occurrence.relations.first(where: { $0.roles.contains(.childOf) }) {
@@ -721,13 +739,15 @@ struct SCIPIndexBuilder {
   /// Package.swift target map — a module named in the target list is repo-local
   /// (`swiftpm` header); everything else is external (`swift` + pinned version). The
   /// store reports isSystem=false at user-file import sites, so the map is the only
-  /// source of this classification. A nil map (no manifest) conservatively classifies
-  /// every module as external.
+  /// source of this classification there, beside the modules the repository's own files were
+  /// compiled into, which cover nested packages and Xcode projects.
   static func effectiveIsSystemLocation(
-    for symbol: Symbol, storeReported: Bool, packageTargets: PackageTargetMap?
+    for symbol: Symbol, storeReported: Bool, packageTargets: PackageTargetMap?,
+    compiledModules: Set<String>
   ) -> Bool {
     guard symbol.kind == .module, symbol.usr.hasPrefix("c:@M@") else { return storeReported }
     let moduleName = String(symbol.usr.dropFirst("c:@M@".count))
-    return !(packageTargets?.containsTarget(named: moduleName) ?? false)
+    return !compiledModules.contains(moduleName)
+      && !(packageTargets?.containsTarget(named: moduleName) ?? false)
   }
 }

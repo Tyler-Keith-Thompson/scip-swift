@@ -416,12 +416,12 @@ struct IncrementalIntegrationTests {
     let symbolsB = Set(copyB.symbols.map(\.symbol))
     let overloadsA = markerOverloads(copyA)
     let overloadsB = markerOverloads(copyB)
-    #expect(overloadsA.contains("scip-swift swiftpm DuplicateContent . Marker()."))
-    #expect(symbolsA.contains("scip-swift swiftpm DuplicateContent . init()."))
-    #expect(overloadsB.contains("scip-swift swiftpm DuplicateContent . Marker(+1)."))
-    #expect(symbolsB.contains("scip-swift swiftpm DuplicateContent . init(+2)."))
+    #expect(overloadsA.contains("scip-swift swiftpm DuplicateContent . Marker#value()."))
+    #expect(symbolsA.contains("scip-swift swiftpm DuplicateContent . Marker#init()."))
+    #expect(overloadsB.contains("scip-swift swiftpm DuplicateContent . Marker#value(+1)."))
+    #expect(symbolsB.contains("scip-swift swiftpm DuplicateContent . Marker#init(+2)."))
     // Disjointness is scoped to the Method family: both documents legitimately share the bare
-    // Term `Marker.` — Terms cannot carry (+N) under the frozen Phase-1 scheme (documented
+    // Term `Marker#value.` — Terms cannot carry (+N) under the frozen Phase-1 scheme (documented
     // known limitation), so that collision is allowed and not a cache-leak signal.
     let methodOverloadsA = overloadsA.filter { $0.contains("(") }
     let methodOverloadsB = overloadsB.filter { $0.contains("(") }
@@ -443,7 +443,7 @@ struct IncrementalIntegrationTests {
       index.documents.first { $0.relativePath.hasSuffix("CopyRenamed.swift") })
     let overloads = markerOverloads(renamed)
     #expect(
-      overloads.contains("scip-swift swiftpm DuplicateContent . Marker(+1)."),
+      overloads.contains("scip-swift swiftpm DuplicateContent . Marker#value(+1)."),
       "renamed document must keep its overload index after the rename"
     )
   }

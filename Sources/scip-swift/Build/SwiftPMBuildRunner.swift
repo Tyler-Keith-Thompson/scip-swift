@@ -6,7 +6,9 @@ import Foundation
 /// implementation detail of the build system. Instead, this runs the build with an
 /// explicit `--scratch-path` (so the output root is known) and `--enable-index-store`
 /// (so indexing-while-building isn't silently skipped), then locates
-/// `<scratch-path>/<triple>/<configuration>/index/store` underneath it.
+/// `<scratch-path>/<configuration>/index/store` underneath it. `<configuration>` is a link both of
+/// SwiftPM's build systems make: to `<triple>/<configuration>` (native) and to
+/// `out/Products/<Configuration>` (Swift Build, the default since Swift 6.4).
 struct SwiftPMBuildRunner: BuildRunner {
   let repoPath: String
   let configuration: BuildConfiguration
@@ -39,8 +41,11 @@ struct SwiftPMBuildRunner: BuildRunner {
   static func findIndexStore(underScratchPath scratchPath: String, configuration: BuildConfiguration) -> String? {
     let fileManager = FileManager.default
     let tripleDirectories = (try? fileManager.contentsOfDirectory(atPath: scratchPath)) ?? []
-    for triple in tripleDirectories {
-      let candidate = "\(scratchPath)/\(triple)/\(configuration.rawValue)/index/store"
+    let buildDirectories =
+      ["\(scratchPath)/\(configuration.rawValue)"]
+      + tripleDirectories.map { "\(scratchPath)/\($0)/\(configuration.rawValue)" }
+    for buildDirectory in buildDirectories {
+      let candidate = "\(buildDirectory)/index/store"
       var isDirectory: ObjCBool = false
       if fileManager.fileExists(atPath: candidate, isDirectory: &isDirectory), isDirectory.boolValue {
         return candidate
