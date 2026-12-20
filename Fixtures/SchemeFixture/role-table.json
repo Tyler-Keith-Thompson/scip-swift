@@ -3,35 +3,7 @@
     "line" : 9,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#`x=`().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 9,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 9,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
     "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x.",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 10,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#`y=`().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 10,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#y().",
     "symbolRoles" : 1
   },
   {
@@ -42,27 +14,6 @@
     "symbolRoles" : 1
   },
   {
-    "line" : 12,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 14,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV1x1yACSi_SitcfcADL_Sivp`.",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 12,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 22,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV1x1yACSi_SitcfcAEL_Sivp`.",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 13,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 9,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#`x=`().",
-    "symbolRoles" : 8
-  },
-  {
     "line" : 13,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 9,
@@ -70,81 +21,11 @@
     "symbolRoles" : 4
   },
   {
-    "line" : 13,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV1x1yACSi_SitcfcADL_Sivp`.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 14,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 9,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#`y=`().",
-    "symbolRoles" : 8
-  },
-  {
     "line" : 14,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 9,
     "symbol" : "scip-swift swiftpm SchemeFixture . Vec#y.",
     "symbolRoles" : 4
-  },
-  {
-    "line" : 14,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV1x1yACSi_SitcfcAEL_Sivp`.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 17,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 14,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV6scalarACSi_tcfcADL_Sivp`.",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 18,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 17,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV6scalarACSi_tcfcADL_Sivp`.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 18,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 28,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV6scalarACSi_tcfcADL_Sivp`.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 21,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 25,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV2eeoiySbAC_ACtFZ3lhsL_ACvp`.",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 21,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 35,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV2eeoiySbAC_ACtFZ3rhsL_ACvp`.",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 22,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 4,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV2eeoiySbAC_ACtFZ3lhsL_ACvp`.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 22,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 8,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x().",
-    "symbolRoles" : 8
   },
   {
     "line" : 22,
@@ -156,36 +37,8 @@
   {
     "line" : 22,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV2eeoiySbAC_ACtFZ3rhsL_ACvp`.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 22,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 17,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x().",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 22,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 17,
     "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 22,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 22,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV2eeoiySbAC_ACtFZ3lhsL_ACvp`.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 22,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 26,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#y().",
     "symbolRoles" : 8
   },
   {
@@ -198,50 +51,8 @@
   {
     "line" : 22,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 31,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV2eeoiySbAC_ACtFZ3rhsL_ACvp`.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 22,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 35,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#y().",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 22,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 35,
     "symbol" : "scip-swift swiftpm SchemeFixture . Vec#y.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 25,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 24,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV1poiyA2C_ACtFZ3lhsL_ACvp`.",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 25,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 34,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV1poiyA2C_ACtFZ3rhsL_ACvp`.",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 26,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 11,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV1poiyA2C_ACtFZ3lhsL_ACvp`.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 26,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 15,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x().",
     "symbolRoles" : 8
   },
   {
@@ -254,20 +65,6 @@
   {
     "line" : 26,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 19,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV1poiyA2C_ACtFZ3rhsL_ACvp`.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 26,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 23,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x().",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 26,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 23,
     "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x.",
     "symbolRoles" : 8
@@ -275,36 +72,8 @@
   {
     "line" : 26,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 29,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV1poiyA2C_ACtFZ3lhsL_ACvp`.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 26,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 33,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#y().",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 26,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 33,
     "symbol" : "scip-swift swiftpm SchemeFixture . Vec#y.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 26,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 37,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecV1poiyA2C_ACtFZ3rhsL_ACvp`.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 26,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 41,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#y().",
     "symbolRoles" : 8
   },
   {
@@ -318,42 +87,14 @@
     "line" : 29,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 9,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecVyS2icip`.",
+    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#subscript().",
     "symbolRoles" : 1
-  },
-  {
-    "line" : 29,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 19,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecVyS2icip5indexL_Sivp`.",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 29,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 38,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3VecVyS2icig`.",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 30,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 17,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x().",
-    "symbolRoles" : 8
   },
   {
     "line" : 30,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 17,
     "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 30,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 21,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#y().",
     "symbolRoles" : 8
   },
   {
@@ -367,36 +108,8 @@
     "line" : 35,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Box#`content=`().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 35,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Box#content().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 35,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
     "symbol" : "scip-swift swiftpm SchemeFixture . Box#content.",
     "symbolRoles" : 1
-  },
-  {
-    "line" : 37,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 14,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3BoxV7contentACyxGx_tcfcADL_xvp`.",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 38,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 9,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Box#`content=`().",
-    "symbolRoles" : 8
   },
   {
     "line" : 38,
@@ -406,39 +119,11 @@
     "symbolRoles" : 4
   },
   {
-    "line" : 38,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 19,
-    "symbol" : "scip-swift swiftpm SchemeFixture . `s:13SchemeFixture3BoxV7contentACyxGx_tcfcADL_xvp`.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 42,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 4,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Box#content().",
-    "symbolRoles" : 8
-  },
-  {
     "line" : 42,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 4,
     "symbol" : "scip-swift swiftpm SchemeFixture . Box#content.",
     "symbolRoles" : 8
-  },
-  {
-    "line" : 51,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Poster#`label=`().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 51,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Poster#label().",
-    "symbolRoles" : 1
   },
   {
     "line" : 51,
@@ -446,13 +131,6 @@
     "startCharacter" : 13,
     "symbol" : "scip-swift swiftpm SchemeFixture . Poster#label.",
     "symbolRoles" : 1
-  },
-  {
-    "line" : 56,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 14,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Poster#label().",
-    "symbolRoles" : 8
   },
   {
     "line" : 56,
@@ -471,36 +149,8 @@
   {
     "line" : 62,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 4,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#computed().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 62,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 10,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#backing().",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 62,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 10,
     "symbol" : "scip-swift swiftpm SchemeFixture . Observed#backing.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 63,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 4,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#`computed=`().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 63,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 10,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#`backing=`().",
     "symbolRoles" : 8
   },
   {
@@ -514,35 +164,7 @@
     "line" : 66,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 14,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#`backing=`().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 66,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 14,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#backing().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 66,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 14,
     "symbol" : "scip-swift swiftpm SchemeFixture . Observed#backing.",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 68,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#`watched=`().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 68,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#watched().",
     "symbolRoles" : 1
   },
   {
@@ -553,39 +175,11 @@
     "symbolRoles" : 1
   },
   {
-    "line" : 69,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 4,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#`watched=`(+1).",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 70,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 6,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#`prepared=`().",
-    "symbolRoles" : 8
-  },
-  {
     "line" : 70,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 6,
     "symbol" : "scip-swift swiftpm SchemeFixture . Observed#prepared.",
     "symbolRoles" : 4
-  },
-  {
-    "line" : 74,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#`prepared=`().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 74,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#prepared().",
-    "symbolRoles" : 1
   },
   {
     "line" : 74,
@@ -619,35 +213,21 @@
     "line" : 87,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 20,
-    "symbol" : "local text",
+    "symbol" : "local text_9",
     "symbolRoles" : 1
   },
   {
     "line" : 91,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 20,
-    "symbol" : "local value_1",
+    "symbol" : "local value_10",
     "symbolRoles" : 1
   },
   {
     "line" : 97,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 11,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x().",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 97,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 11,
     "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 97,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 15,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x().",
     "symbolRoles" : 8
   },
   {
@@ -661,21 +241,7 @@
     "line" : 97,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 19,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#y().",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 97,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 19,
     "symbol" : "scip-swift swiftpm SchemeFixture . Vec#y.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 97,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 23,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#y().",
     "symbolRoles" : 8
   },
   {
@@ -684,40 +250,12 @@
     "startCharacter" : 23,
     "symbol" : "scip-swift swiftpm SchemeFixture . Vec#y.",
     "symbolRoles" : 8
-  },
-  {
-    "line" : 125,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 20,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#`origin=`().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 125,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 20,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#origin().",
-    "symbolRoles" : 1
   },
   {
     "line" : 125,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 20,
     "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#origin.",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 128,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 22,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#`template=`().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 128,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 22,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#template().",
     "symbolRoles" : 1
   },
   {
@@ -731,29 +269,8 @@
     "line" : 131,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 17,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#`metric=`().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 131,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 17,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#metric().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 131,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 17,
     "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#metric.",
     "symbolRoles" : 1
-  },
-  {
-    "line" : 134,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#`metric=`().",
-    "symbolRoles" : 8
   },
   {
     "line" : 134,
@@ -770,31 +287,10 @@
     "symbolRoles" : 1
   },
   {
-    "line" : 137,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 30,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#doubled().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 138,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 8,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#metric().",
-    "symbolRoles" : 8
-  },
-  {
     "line" : 138,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 8,
     "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#metric.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 138,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 17,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#metric().",
     "symbolRoles" : 8
   },
   {
@@ -814,36 +310,8 @@
   {
     "line" : 142,
     "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 8,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#calibrated().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 142,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 14,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#metric().",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 142,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
     "startCharacter" : 14,
     "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#metric.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 143,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 8,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#`calibrated=`().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 143,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 14,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#`metric=`().",
     "symbolRoles" : 8
   },
   {
@@ -852,13 +320,6 @@
     "startCharacter" : 14,
     "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#metric.",
     "symbolRoles" : 4
-  },
-  {
-    "line" : 147,
-    "relativePath" : "Sources\/SchemeFixture\/SchemeFixture.swift",
-    "startCharacter" : 8,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Lattice#Cell#Core#`calibrated=`().",
-    "symbolRoles" : 8
   },
   {
     "line" : 147,
@@ -871,35 +332,14 @@
     "line" : 14,
     "relativePath" : "Sources\/SchemeFixtureExt\/SchemeFixtureExt.swift",
     "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#manhattanLength.",
+    "symbol" : "scip-swift swiftpm SchemeFixtureExt . SchemeFixture\/Vec#manhattanLength.",
     "symbolRoles" : 1
-  },
-  {
-    "line" : 14,
-    "relativePath" : "Sources\/SchemeFixtureExt\/SchemeFixtureExt.swift",
-    "startCharacter" : 34,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#manhattanLength().",
-    "symbolRoles" : 1
-  },
-  {
-    "line" : 15,
-    "relativePath" : "Sources\/SchemeFixtureExt\/SchemeFixtureExt.swift",
-    "startCharacter" : 8,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x().",
-    "symbolRoles" : 8
   },
   {
     "line" : 15,
     "relativePath" : "Sources\/SchemeFixtureExt\/SchemeFixtureExt.swift",
     "startCharacter" : 8,
     "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x.",
-    "symbolRoles" : 8
-  },
-  {
-    "line" : 15,
-    "relativePath" : "Sources\/SchemeFixtureExt\/SchemeFixtureExt.swift",
-    "startCharacter" : 17,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#y().",
     "symbolRoles" : 8
   },
   {
@@ -913,56 +353,28 @@
     "line" : 20,
     "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
     "startCharacter" : 4,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#manhattanLength().",
-    "symbolRoles" : 40
-  },
-  {
-    "line" : 20,
-    "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
-    "startCharacter" : 4,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#manhattanLength.",
+    "symbol" : "scip-swift swiftpm SchemeFixtureExt . SchemeFixture\/Vec#manhattanLength.",
     "symbolRoles" : 40
   },
   {
     "line" : 20,
     "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
     "startCharacter" : 19,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#manhattanLength().",
-    "symbolRoles" : 40
-  },
-  {
-    "line" : 20,
-    "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
-    "startCharacter" : 19,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#manhattanLength.",
+    "symbol" : "scip-swift swiftpm SchemeFixtureExt . SchemeFixture\/Vec#manhattanLength.",
     "symbolRoles" : 40
   },
   {
     "line" : 24,
     "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
     "startCharacter" : 4,
-    "symbol" : "scip-swift swiftpm SchemeFixtureTests . `s:13SchemeFixture3VecVyS2icig`.",
-    "symbolRoles" : 40
-  },
-  {
-    "line" : 24,
-    "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
-    "startCharacter" : 4,
-    "symbol" : "scip-swift swiftpm SchemeFixtureTests . `s:13SchemeFixture3VecVyS2icip`.",
+    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#subscript().",
     "symbolRoles" : 40
   },
   {
     "line" : 24,
     "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
     "startCharacter" : 18,
-    "symbol" : "scip-swift swiftpm SchemeFixtureTests . `s:13SchemeFixture3VecVyS2icig`.",
-    "symbolRoles" : 40
-  },
-  {
-    "line" : 24,
-    "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
-    "startCharacter" : 18,
-    "symbol" : "scip-swift swiftpm SchemeFixtureTests . `s:13SchemeFixture3VecVyS2icip`.",
+    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#subscript().",
     "symbolRoles" : 40
   },
   {
@@ -997,13 +409,6 @@
     "line" : 29,
     "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
     "startCharacter" : 11,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Poster#`label=`().",
-    "symbolRoles" : 40
-  },
-  {
-    "line" : 29,
-    "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
-    "startCharacter" : 11,
     "symbol" : "scip-swift swiftpm SchemeFixture . Poster#label.",
     "symbolRoles" : 36
   },
@@ -1011,22 +416,8 @@
     "line" : 33,
     "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
     "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#`computed=`().",
-    "symbolRoles" : 40
-  },
-  {
-    "line" : 33,
-    "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
-    "startCharacter" : 13,
     "symbol" : "scip-swift swiftpm SchemeFixture . Observed#computed.",
     "symbolRoles" : 36
-  },
-  {
-    "line" : 34,
-    "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
-    "startCharacter" : 13,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#`watched=`().",
-    "symbolRoles" : 40
   },
   {
     "line" : 34,
@@ -1039,21 +430,7 @@
     "line" : 35,
     "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
     "startCharacter" : 4,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#computed().",
-    "symbolRoles" : 40
-  },
-  {
-    "line" : 35,
-    "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
-    "startCharacter" : 4,
     "symbol" : "scip-swift swiftpm SchemeFixture . Observed#computed.",
-    "symbolRoles" : 40
-  },
-  {
-    "line" : 35,
-    "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
-    "startCharacter" : 4,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#prepared().",
     "symbolRoles" : 40
   },
   {
@@ -1067,13 +444,6 @@
     "line" : 35,
     "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
     "startCharacter" : 21,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#computed().",
-    "symbolRoles" : 40
-  },
-  {
-    "line" : 35,
-    "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
-    "startCharacter" : 21,
     "symbol" : "scip-swift swiftpm SchemeFixture . Observed#computed.",
     "symbolRoles" : 40
   },
@@ -1081,21 +451,7 @@
     "line" : 35,
     "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
     "startCharacter" : 47,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Observed#prepared().",
-    "symbolRoles" : 40
-  },
-  {
-    "line" : 35,
-    "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
-    "startCharacter" : 47,
     "symbol" : "scip-swift swiftpm SchemeFixture . Observed#prepared.",
-    "symbolRoles" : 40
-  },
-  {
-    "line" : 42,
-    "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
-    "startCharacter" : 4,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x().",
     "symbolRoles" : 40
   },
   {
@@ -1103,13 +459,6 @@
     "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
     "startCharacter" : 4,
     "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x.",
-    "symbolRoles" : 40
-  },
-  {
-    "line" : 42,
-    "relativePath" : "Tests\/SchemeFixtureTests\/SchemeFixtureTests.swift",
-    "startCharacter" : 18,
-    "symbol" : "scip-swift swiftpm SchemeFixture . Vec#x().",
     "symbolRoles" : 40
   },
   {

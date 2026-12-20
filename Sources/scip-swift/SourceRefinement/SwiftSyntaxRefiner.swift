@@ -15,7 +15,8 @@ struct SwiftSyntaxRefiner {
 
   private let tokenEndColumns: [Int: [Int: Int]]
   private let docComments: [Int: [Int: String]]
-  private let declaredVisibilities: [Int: [Int: DeclaredVisibility]]
+  private let declarations: [Int: [Int: SourceDeclaration]]
+  private let lineStarts: [Int]
   private let source: String
   private let syntaxTree: SourceFileSyntax
 
@@ -56,15 +57,16 @@ struct SwiftSyntaxRefiner {
       }
     }
 
-    var visibilities: [Int: [Int: DeclaredVisibility]] = [:]
-    for (anchor, declared) in DeclaredVisibility.declarations(in: tree) {
+    var declarations: [Int: [Int: SourceDeclaration]] = [:]
+    for (anchor, declared) in SourceDeclaration.declarations(in: tree) {
       let offset = anchor.positionAfterSkippingLeadingTrivia.utf8Offset
       let line = Self.line(ofOffset: offset, lineStarts: lineStarts)
-      visibilities[line, default: [:]][offset - lineStarts[line - 1]] = declared
+      declarations[line, default: [:]][offset - lineStarts[line - 1]] = declared
     }
 
     tokenEndColumns = map
-    declaredVisibilities = visibilities
+    self.declarations = declarations
+    self.lineStarts = lineStarts
     docComments = docs
     self.source = source
     self.syntaxTree = tree
@@ -92,12 +94,37 @@ struct SwiftSyntaxRefiner {
     return docComments[line]?[utf8Column - 1]
   }
 
-  /// Same lookup contract as `exactEndColumn`: the visibility declared for `symbol`, defined at
-  /// this anchor, or `.unspecifiedVisibility` on a miss.
-  func visibility(of symbol: Symbol, line: Int, utf8Column: Int) -> Scip_Visibility {
-    guard line >= 1, utf8Column >= 1 else { return .unspecifiedVisibility }
-    return declaredVisibilities[line]?[utf8Column - 1]?.visibility(of: symbol)
-      ?? .unspecifiedVisibility
+  /// Same lookup contract as `exactEndColumn`: what the source declares for `symbol`, defined at
+  /// this anchor. nil when the compiler synthesized it there.
+  func declaration(of symbol: Symbol, line: Int, utf8Column: Int) -> SourceDeclaration? {
+    guard line >= 1, utf8Column >= 1,
+      let declaration = declarations[line]?[utf8Column - 1], declaration.declares(symbol)
+    else { return nil }
+    return declaration
+  }
+
+  /// The document range of `declaration`'s extent.
+  func enclosingRange(
+    of declaration: SourceDeclaration
+  ) -> Scip_Occurrence.OneOf_TypedEnclosingRange {
+    let (start, end) = (declaration.extent.lowerBound, declaration.extent.upperBound)
+    let startLine = Self.line(ofOffset: start, lineStarts: lineStarts)
+    let endLine = Self.line(ofOffset: end, lineStarts: lineStarts)
+    let startCharacter = Int32(start - lineStarts[startLine - 1])
+    let endCharacter = Int32(end - lineStarts[endLine - 1])
+    guard startLine != endLine else {
+      var range = Scip_SingleLineRange()
+      range.line = Int32(startLine - 1)
+      range.startCharacter = startCharacter
+      range.endCharacter = endCharacter
+      return .singleLineEnclosingRange(range)
+    }
+    var range = Scip_MultiLineRange()
+    range.startLine = Int32(startLine - 1)
+    range.startCharacter = startCharacter
+    range.endLine = Int32(endLine - 1)
+    range.endCharacter = endCharacter
+    return .multiLineEnclosingRange(range)
   }
 
   private static func declarations(in node: Syntax) -> [DeclSyntax] {

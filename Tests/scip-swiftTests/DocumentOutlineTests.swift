@@ -78,43 +78,22 @@ struct DocumentOutlineTests {
       )
     }
 
-    // `local text` lives inside the FIRST parse overload — its enclosing target is
+    // `local text_9` lives inside the FIRST parse overload — its enclosing target is
     // that overload's canonical string, unambiguous at index 0.
-    let text = try requireInfo("local text")
-    #expect(!text.enclosingSymbol.isEmpty, "`local text` must carry an enclosing_symbol")
+    let text = try requireInfo("local text_9")
+    #expect(!text.enclosingSymbol.isEmpty, "`local text_9` must carry an enclosing_symbol")
     #expect(
       symbolSet.contains(text.enclosingSymbol),
-      "`local text` enclosing target must be present in the same document"
+      "`local text_9` enclosing target must be present in the same document"
     )
     #expect(
       text.enclosingSymbol == "scip-swift swiftpm SchemeFixture . parse().",
-      "`local text` must be enclosed by parse(_: String) — got \(text.enclosingSymbol)"
+      "`local text_9` must be enclosed by parse(_: String) — got \(text.enclosingSymbol)"
     )
 
-    // `local value_1` lives inside the SECOND parse overload. Emitted reality (the
-    // committed caret goldens carry the same bytes): the enclosing target renders
-    // the UN-disambiguated overload-group form `parse().`, because the locals branch
-    // assembles the childOf symbol without the overload index. Asserting that exact
-    // shape (not the idealized `parse(+1).`) keeps this oracle honest; a future
-    // emission fix flipping it to the (+N) form fails here loudly and gets reviewed
-    // with the D-09 format bump it would require.
-    let value = try requireInfo("local value_1")
-    #expect(!value.enclosingSymbol.isEmpty, "`local value_1` must carry an enclosing_symbol")
-    #expect(
-      symbolSet.contains(value.enclosingSymbol),
-      "`local value_1` enclosing target must be present in the same document"
-    )
-    #expect(
-      value.enclosingSymbol == "scip-swift swiftpm SchemeFixture . parse().",
-      "`local value_1` enclosing target is the un-disambiguated overload-group form — got \(value.enclosingSymbol)"
-    )
-    // And it is at least the right overload FAMILY: a target pointing at any other
-    // function fails here.
-    #expect(
-      value.enclosingSymbol.hasSuffix(" parse().")
-        || value.enclosingSymbol.hasSuffix(" parse(+1)."),
-      "`local value_1` must be enclosed by a parse overload — got \(value.enclosingSymbol)"
-    )
+    let value = try requireInfo("local value_10")
+    #expect(value.enclosingSymbol == "scip-swift swiftpm SchemeFixture . parse(+1).")
+    #expect(symbolSet.contains(value.enclosingSymbol))
   }
 
   // MARK: - Test 3: baseline outline equality for SchemeFixture.swift
@@ -133,41 +112,35 @@ struct DocumentOutlineTests {
     let expected: [OutlineNode] = [
       // Module root: the canonical header is the outline's root.
       .module("scip-swift swiftpm SchemeFixture .", [
-        // Vec — stored properties with their accessor trios, overloaded inits,
+        .node("SchemeFixture/", .module),
+        // Vec — stored properties, overloaded inits,
         // operators (escaped "==" vs bare "+"), and the SAME-FILE extension member
         // length() riding the extended type's path (SYM-02).
         .node("Vec#", .struct, [
-          .node("x.", .property), .node("x().", .getter), .node("`x=`().", .setter),
-          .node("y.", .property), .node("y().", .getter), .node("`y=`().", .setter),
+          .node("x.", .property),
+          .node("y.", .property),
           .node("init().", .constructor), .node("init(+1).", .constructor),
           .node("`==`().", .staticMethod), .node("+().", .staticMethod),
-          .node("length().", .method),
+          .node("subscript().", .subscript), .node("length().", .method),
         ]),
         // Box — generic type; the type parameter nests under the type with the
         // accepted TypeAlias kind (WR-05).
         .node("Box#", .struct, [
-          .node("T#", .typeAlias),
-          .node("content.", .property), .node("content().", .getter),
-          .node("`content=`().", .setter),
+          .node("[T]", .typeAlias),
+          .node("content.", .property),
           .node("init().", .constructor), .node("unwrap().", .method),
         ]),
         .node("Drawable#", .protocol, [.node("draw().", .method)]),
         .node("Poster#", .class, [
-          .node("label.", .property), .node("label().", .getter),
-          .node("`label=`().", .setter),
+          .node("label.", .property),
           .node("init().", .constructor), .node("draw().", .method),
         ]),
-        // Observed — accessors include the explicit get/set pair and the willSet,
-        // which renders the setter-family `watched=`(+1) descriptor.
+        // Observed — its accessors and willSet are part of their properties.
         .node("Observed#", .class, [
-          .node("backing.", .property), .node("backing().", .getter),
-          .node("`backing=`().", .setter),
-          .node("computed.", .property), .node("computed().", .getter),
-          .node("`computed=`().", .setter),
-          .node("watched.", .property), .node("watched().", .getter),
-          .node("`watched=`().", .setter), .node("`watched=`(+1).", .setter),
-          .node("prepared.", .property), .node("prepared().", .getter),
-          .node("`prepared=`().", .setter),
+          .node("backing.", .property),
+          .node("computed.", .property),
+          .node("watched.", .property),
+          .node("prepared.", .property),
           .node("init().", .constructor),
         ]),
         .node("Spectrum#", .enum, [
@@ -176,41 +149,31 @@ struct DocumentOutlineTests {
         ]),
         .node("Point#", .typeAlias),
         .node("parse().", .function), .node("parse(+1).", .function),
-        // Subscript declarations keep the raw-USR fallback Terms (WR-01): the
-        // declaration and its getter are file-level entries that cannot nest by
-        // symbol string.
-        .node("`s:13SchemeFixture3VecVyS2icip`.", .subscript),
-        .node("`s:13SchemeFixture3VecVyS2icig`.", .getter),
         // The same-file `extension Vec` declaration itself: fallback Term with kind
         // Extension, a file-level entry (accepted v1 shape) — while its member
         // length() nests under Vec# above.
         .node("`s:e:s:13SchemeFixture3VecV6lengthSdyF`.", .extension),
-        .node("`🚀`.", .variable), .node("`🚀`().", .getter), .node("`🚀=`().", .setter),
-        .node("`π`.", .variable), .node("`π`().", .getter), .node("`π=`().", .setter),
+        .node("`🚀`.", .variable),
+        .node("`π`.", .variable),
         .node("`名前を付ける`().", .function),
         // #if-wrapped declaration — emitted like any other (no special casing).
         .node("conditionallyCompiled().", .function),
-        .node("flagSequence.", .variable), .node("flagSequence().", .getter),
-        .node("`flagSequence=`().", .setter),
+        .node("flagSequence.", .variable),
         // Lattice — the deep-nesting section (03-02): enum → struct → class →
         // nested enum, with members at every level.
         .node("Lattice#", .enum, [
           // static let renders the staticProperty kind (not variable).
-          .node("origin.", .staticProperty), .node("origin().", .getter),
-          .node("`origin=`().", .setter),
+          .node("origin.", .staticProperty),
           .node("Cell#", .struct, [
-            .node("template.", .staticProperty), .node("template().", .getter),
-            .node("`template=`().", .setter),
+            .node("template.", .staticProperty),
             // Cell declares no init: the compiler-synthesized default initializer
             // emits as an implicit definition — part of the derived outline.
             .node("init().", .constructor),
             .node("Core#", .class, [
-              .node("metric.", .property), .node("metric().", .getter),
-              .node("`metric=`().", .setter),
+              .node("metric.", .property),
               .node("init().", .constructor),
-              .node("doubled.", .property), .node("doubled().", .getter),
-              .node("calibrated.", .property), .node("calibrated().", .getter),
-              .node("`calibrated=`().", .setter),
+              .node("doubled.", .property),
+              .node("calibrated.", .property),
               .node("reset().", .method),
               .node("Phase#", .enum, [
                 .node("idle.", .enumMember), .node("active.", .enumMember),
@@ -249,19 +212,15 @@ struct DocumentOutlineTests {
     // every level renders its own type descriptor, members nest under the FULL
     // container chain — nothing flattens at depth.
     let expected = OutlineNode.node("Lattice#", .enum, [
-      .node("origin.", .staticProperty), .node("origin().", .getter),
-      .node("`origin=`().", .setter),
+      .node("origin.", .staticProperty),
       .node("Cell#", .struct, [
-        .node("template.", .staticProperty), .node("template().", .getter),
-        .node("`template=`().", .setter),
+        .node("template.", .staticProperty),
         .node("init().", .constructor),  // compiler-synthesized default init
         .node("Core#", .class, [
-          .node("metric.", .property), .node("metric().", .getter),
-          .node("`metric=`().", .setter),
+          .node("metric.", .property),
           .node("init().", .constructor),
-          .node("doubled.", .property), .node("doubled().", .getter),
-          .node("calibrated.", .property), .node("calibrated().", .getter),
-          .node("`calibrated=`().", .setter),
+          .node("doubled.", .property),
+          .node("calibrated.", .property),
           .node("reset().", .method),
           .node("Phase#", .enum, [
             .node("idle.", .enumMember), .node("active.", .enumMember),
@@ -294,28 +253,22 @@ struct DocumentOutlineTests {
     let derived = Self.outline(of: document)
     #expect(derived.unparseable.isEmpty, "unparseable outline symbols: \(derived.unparseable)")
 
-    // Three module roots: the members attribute to the extended types' OWNING
-    // modules (SYM-02) — Box/Vec under SchemeFixture, schemeShout under Swift's
-    // system header — while the extension DECLARATIONS stay file-level fallback
-    // Terms under this file's own module (accepted v1 shape: an Extension-kind
-    // fallback Term cannot nest via its symbol string). The extended types are
-    // path-only nodes (nil kind): their definitions live in other documents.
+    // Members nest under the extended type's module and name, in this file's module. The
+    // extension declarations are file-level fallback Terms: they have no name of their own.
     let expected: [OutlineNode] = [
-      .module("scip-swift swiftpm SchemeFixture .", [
-        .node("Box#", nil, [.node("describe().", .method)]),
-        .node("Vec#", nil, [
-          .node("manhattanLength.", .property),
-          .node("manhattanLength().", .getter),
-        ]),
-      ]),
       .module("scip-swift swiftpm SchemeFixtureExt .", [
+        .node("SchemeFixture/", nil, [
+          .node("Box#", nil, [.node("describe().", .method)]),
+          .node("Vec#", nil, [.node("manhattanLength.", .property)]),
+        ]),
+        .node("SchemeFixtureExt/", .module),
+        .node("Swift/", nil, [
+          .node("String#", nil, [.node("schemeShout().", .method)])
+        ]),
         .node("`s:e:s:13SchemeFixture3BoxV0aB3ExtE8describeSSyF`.", .extension),
         .node("`s:e:s:13SchemeFixture3VecV0aB3ExtE15manhattanLengthSivp`.", .extension),
         .node("`s:e:s:SS16SchemeFixtureExtE11schemeShoutSSyF`.", .extension),
-      ]),
-      .module("scip-swift swift Swift \(ToolchainInfo.pinnedSwiftVersion)", [
-        .node("String#", nil, [.node("schemeShout().", .method)]),
-      ]),
+      ])
     ]
 
     #expect(
@@ -324,49 +277,16 @@ struct DocumentOutlineTests {
     )
   }
 
-  @Test("accepted v1 limitation guards: generic param shape and test-document locals")
-  func acceptedLimitationGuards() throws {
+  @Test("a generic parameter is a type-parameter descriptor of its type, of the store's kind")
+  func genericParameter() throws {
     let index = try Self.sharedIndex()
     let library = try Self.document("Sources/SchemeFixture/SchemeFixture.swift", in: index)
+    let expected = "scip-swift swiftpm SchemeFixture . Box#[T]"
 
-    // Generic type parameters DO emit a definition — `Box#T#`, one per generic
-    // type, under the TypeAlias kind (WR-05's accepted misclassification; there is
-    // no store Symbol.Kind for genericTypeParam, so TypeParameter never renders).
-    // The plan expected "no definition at all"; emitted reality (committed goldens
-    // + symbol-table.json parity records) is a definition under the wrong kind —
-    // asserted here as the accepted shape so any change fails loudly.
-    let genericParamDefinitions = library.symbols.filter { $0.symbol.hasSuffix("#T#") }
-    #expect(
-      genericParamDefinitions.count == 1,
-      "exactly one generic type-parameter definition expected — got \(genericParamDefinitions.map(\.symbol))"
-    )
-    #expect(
-      genericParamDefinitions.first?.symbol == "scip-swift swiftpm SchemeFixture . Box#T#",
-      "the generic type parameter must render under Box#'s path — got \(genericParamDefinitions.map(\.symbol))"
-    )
-    #expect(
-      genericParamDefinitions.first?.kind == .typeAlias,
-      "Box#T# keeps the TypeAlias kind (WR-05 accepted misclassification)"
-    )
+    let actual = library.symbols.filter { $0.symbol.hasSuffix("[T]") }
 
-    // Swift-Testing documents contribute no local-property symbols: the store
-    // emits no `.local` occurrences for test-file declarations on this toolchain,
-    // so enclosing_symbol coverage there is empty and the exhaustive invariant
-    // holds trivially — asserted explicitly, not assumed.
-    let testDocument = try #require(
-      index.documents.first { $0.relativePath == "Tests/SchemeFixtureTests/SchemeFixtureTests.swift" },
-      "the Swift-Testing document must be indexed"
-    )
-    let localSymbols = testDocument.symbols.filter { $0.symbol.hasPrefix("local ") }
-    #expect(
-      localSymbols.isEmpty,
-      "the Swift-Testing document must carry no `local n` symbols — got \(localSymbols.map(\.symbol))"
-    )
-    let withEnclosing = testDocument.symbols.filter { !$0.enclosingSymbol.isEmpty }
-    #expect(
-      withEnclosing.isEmpty,
-      "the Swift-Testing document must carry no enclosing_symbol entries — got \(withEnclosing.map(\.symbol))"
-    )
+    #expect(actual.map(\.symbol) == [expected])
+    #expect(actual.map(\.kind) == [.typeAlias])
   }
 
   // MARK: - Outline model

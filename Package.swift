@@ -14,9 +14,13 @@ let package = Package(
     .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.5.1"),
   ],
   targets: [
+    // github.com/oozoofrog/SwiftDemangle, which has no public API for the tree and no static
+    // product. Sources/SwiftDemangle/README.md lists the changes.
+    .target(name: "SwiftDemangle", exclude: ["LICENSE", "README.md"]),
     .executableTarget(
       name: "scip-swift",
       dependencies: [
+        "SwiftDemangle",
         .product(name: "IndexStoreDB", package: "indexstore-db"),
         .product(name: "SwiftSyntax", package: "swift-syntax"),
         .product(name: "SwiftParser", package: "swift-syntax"),
@@ -26,7 +30,7 @@ let package = Package(
     ),
     .testTarget(
       name: "scip-swiftTests",
-      dependencies: ["scip-swift"],
+      dependencies: ["scip-swift", "SwiftDemangle"],
       // Committed `scip snapshot` goldens (02-03, 04-01) are caret-annotated DATA copies
       // of the fixture sources — SwiftPM must not compile them as test sources.
       exclude: ["SchemeFixtureGoldens", "HierarchiesFixtureGoldens"]

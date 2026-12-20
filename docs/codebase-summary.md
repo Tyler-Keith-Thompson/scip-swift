@@ -8,7 +8,7 @@ A quick-reference guide to the repository structure and key modules.
 scip-swift/
 ├── Package.swift                           # SwiftPM manifest
 ├── Package.resolved                        # Pinned dependency versions
-├── .swift-version                          # Pinned toolchain: 6.2.4
+├── .swift-version                          # Pinned toolchain: 6.4.2
 ├── README.md                               # User-facing installation & usage guide
 ├── LICENSE                                 # Apache-2.0
 │
@@ -121,7 +121,7 @@ Vendored Swift code generated from upstream `sourcegraph/scip/Protos/scip.proto`
 
 ### Platform & Versioning
 
-- **`ToolchainInfo.swift`** — pinned Swift version constant (`6.2.4`, kept in sync with `.swift-version`); provides the function to locate `libIndexStore.dylib`.
+- **`ToolchainInfo.swift`** — pinned Swift version constant (`6.4.2`, kept in sync with `.swift-version`); provides the function to locate `libIndexStore.dylib`.
 - **`Version.swift`** — converter version constant.
 
 ## Testing

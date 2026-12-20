@@ -377,7 +377,7 @@
         <ul>
           <li>Does <b>not</b> parse Swift — uses compiler IndexStore</li>
           <li>4 mappers are pure, stateless, exhaustive</li>
-          <li>Symbols use raw USRs — no demangling</li>
+          <li>Symbols are descriptor chains read from USRs</li>
           <li>Auto-detects swiftpm vs xcodebuild</li>
         </ul>
       </div>
@@ -389,7 +389,7 @@
         </div>
         <ul>
           <li>macOS-only (Xcode + libIndexStore + SDKs)</li>
-          <li>Swift toolchain pinned to <b>6.2.4</b></li>
+          <li>Swift toolchain pinned to <b>6.4.2</b></li>
           <li>Occurrence ranges approximated</li>
           <li>No call-role in SCIP spec</li>
         </ul>
@@ -398,7 +398,7 @@
 
     <!-- Footer -->
     <p class="footer">
-      scip-swift v0.1.2 · macOS host · Swift 6.2.4 · Sources/scip-swift/
+      scip-swift v0.1.2 · macOS host · Swift 6.4.2 · Sources/scip-swift/
     </p>
   </div>
 

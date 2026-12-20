@@ -66,7 +66,7 @@
 
 **Status**: Ongoing risk to monitor
 
-**Description**: Apple does not guarantee USR stability across Swift compiler versions. The project currently pins the toolchain to `6.2.4`. 
+**Description**: Apple does not guarantee USR stability across Swift compiler versions. The project currently pins the toolchain to `6.4.2`. 
 
 **Risk**: If a user rebuilds with a different Swift version, USRs may change, breaking symbol identity across indexes.
 

@@ -40,23 +40,19 @@ struct ScipCLIGateTests {
   func schemeFixtureCoversCategories() throws {
     let index = try Self.buildIndex(fixtureName: "SchemeFixture")
     let symbols = Set(index.documents.flatMap { $0.symbols.map(\.symbol) })
-    let systemVersion = ToolchainInfo.pinnedSwiftVersion
 
     func expectPresent(_ symbol: String, _ what: String) {
       #expect(symbols.contains(symbol), "\(what) must be emitted — expected \(symbol)")
     }
 
     let target = "scip-swift swiftpm SchemeFixture . "
-    let system = "scip-swift swift Swift \(systemVersion) "
+    let extensions = "scip-swift swiftpm SchemeFixtureExt . "
 
     // Same-file extension member rides the extended type's path (SYM-02).
     expectPresent("\(target)Vec#length().", "same-file extension member")
-    // Cross-file (cross-module) extension member: declared in SchemeFixtureExt, emitted under
-    // the extended type's OWNING module header, never the extending module.
-    expectPresent("\(target)Box#describe().", "cross-file extension member")
-    // Retroactive extension on String: the extended type's owner module is Swift (system
-    // header), never SchemeFixtureExt (SYM-02, golden row 22 analog).
-    expectPresent("\(system)String#schemeShout().", "retroactive extension member")
+    // An extension's member is in the extension's module, under the extended type's.
+    expectPresent("\(extensions)SchemeFixture/Box#describe().", "cross-module extension member")
+    expectPresent("\(extensions)Swift/String#schemeShout().", "extension member of a system type")
 
     // Protocol + conformance witness.
     expectPresent("\(target)Drawable#", "protocol type")
@@ -73,10 +69,9 @@ struct ScipCLIGateTests {
     expectPresent("\(target)Vec#`==`().", "== operator")
     expectPresent("\(target)Vec#+().", "+ operator")
 
-    // Accessors: getter, setter, and willSet (willSet renders the setter-family `name=` form).
-    expectPresent("\(target)Observed#computed().", "getter accessor")
-    expectPresent("\(target)Observed#`computed=`().", "setter accessor")
-    expectPresent("\(target)Observed#`watched=`().", "willSet accessor")
+    // Accessors are part of their property.
+    expectPresent("\(target)Observed#computed.", "computed property")
+    #expect(!symbols.contains("\(target)Observed#computed()."))
 
     // #if-wrapped declaration.
     expectPresent("\(target)conditionallyCompiled().", "#if-wrapped declaration")
@@ -399,6 +394,7 @@ struct ScipCLIGateTests {
       }
     }
     let overloadTable = OverloadTable(definitions: definitions)
+    let sdkModules = SDKModules.installed()
 
     // One record per distinct definition symbol that maps canonically (D-06 fallback
     // symbols have no SymbolInput and are not part of the parity contract).
@@ -415,13 +411,13 @@ struct ScipCLIGateTests {
           let expected = USRSymbolMapper.canonicalSymbolString(
             parsed: parsed,
             symbol: occurrence.symbol,
-            isSystemLocation: occurrence.location.isSystem,
+            isSystemModule: sdkModules.contains(parsed.module),
             toolchainVersion: ToolchainInfo.pinnedSwiftVersion,
             overloadIndex: overloadTable.index(forUSR: occurrence.symbol.usr)
           )
         else { continue }
 
-        let isSystem = parsed.isSystemModule || occurrence.location.isSystem
+        let isSystem = sdkModules.contains(parsed.module)
         records.append(
           Self.SymbolTableRecord(
             module: parsed.module,
@@ -445,10 +441,6 @@ struct ScipCLIGateTests {
     #expect(
       records.contains { $0.overloadIndex > 0 },
       "the table must include real (+N) overload indices from the OverloadTable"
-    )
-    #expect(
-      records.contains { $0.isSystem },
-      "the table must include the retroactive system-module record"
     )
 
     let tablePath = (fixtureRepoPath as NSString).appendingPathComponent("symbol-table.json")

@@ -101,9 +101,10 @@ enum SymbolFormatVersion {
   /// relationship targets mint into external_symbols, and stdlib-protocol USRs
   /// (`s:SQ`-family substitutions, `s:s<n><word>P` Swift-module implicit words, and their
   /// requirement members) canonicalize instead of falling back to raw-USR Terms.
-  /// Format 6 writes `SymbolInformation.visibility`, decodes word-substituted and private names
-  /// as the Swift demangler does, and renders imports of every module the repository compiles
-  /// as repo-local.
+  /// Format 6 writes `SymbolInformation.visibility`.
+  /// Format 7 writes enclosing ranges and signatures from the source, reads every USR with the
+  /// Swift demangler, files an extension's members under the extension's module, gives a module
+  /// one package wherever it is named, and leaves accessors out.
   /// A bump wholesale-invalidates older caches via the same manifest gate.
-  static let current = 6
+  static let current = 7
 }

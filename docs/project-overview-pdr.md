@@ -15,7 +15,6 @@ The SCIP ecosystem (a standard code intelligence protocol used by Sourcegraph, c
 - **Do not build a custom code navigation format.** Use the existing SCIP protobuf specification as-is.
 - **Do not parse Swift source code.** Delegate to the compiler's own index (IndexStore), which powers Xcode and SourceKit-LSP.
 - **Do not target Linux.** Indexing projects that import Apple-platform frameworks requires a macOS host with Xcode and SDKs.
-- **Do not implement demangled symbol names.** Use raw USRs as-is; they are project-wide-unique and stable.
 
 ## Target Users
 
@@ -47,7 +46,7 @@ The SCIP ecosystem (a standard code intelligence protocol used by Sourcegraph, c
 1. **Symbol identity, not demangled names** — SCIP symbols use raw compiler USRs, not human-readable chains.
 2. **Approximate occurrence ranges** — end column estimated from symbol display-name length, not exact source-level ranges.
 3. **No call-hierarchy role** — SCIP SymbolRole has no call-specific bit; calls are marked as references.
-4. **USR stability depends on toolchain version** — Not guaranteed across Swift versions; this project pins `6.2.4`.
+4. **USR stability depends on toolchain version** — Not guaranteed across Swift versions; this project pins `6.4.2`.
 
 See [README.md](../README.md) for detailed limitations and platform requirements.
 
@@ -63,7 +62,7 @@ See [README.md](../README.md) for detailed limitations and platform requirements
 
 ## Technical Stack
 
-- **Language**: Swift 6.2.4
+- **Language**: Swift 6.4.2
 - **Build System**: SwiftPM (Package.swift)
 - **Key Dependencies**:
   - `swiftlang/indexstore-db` — IndexStore query API

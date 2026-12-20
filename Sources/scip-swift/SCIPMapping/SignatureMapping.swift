@@ -1,20 +1,16 @@
 import IndexStoreDB
 
-/// Requirement: META-05 — reconstruct minimal Swift signatures from Symbol data.
+/// The signature of a symbol the source doesn't declare, such as a memberwise `init`: its kind's
+/// keyword and the index store's name for it, which has argument labels but no types.
 ///
-/// Produces `Scip_Signature` messages with basic declaration prefixes (func, var, class, etc.)
-/// from IndexStoreDB `Symbol.kind` and `Symbol.name`. These improve hover tooltips from bare
-/// names to useful declarations like "func greet(name:)".
-///
-/// Limitation: signatures lack parameter types and return types — IndexStoreDB's `Symbol.name`
-/// includes argument labels for methods (e.g. `greet(name:)`) but not types. Full type
-/// signatures would need source-comment parsing or AST data.
+/// A symbol the source declares has that declaration as its signature (`SourceDeclaration`).
 enum SignatureMapping {
   static func signature(for symbol: Symbol) -> Scip_Signature? {
     guard let prefix = declarationPrefix(for: symbol) else { return nil }
     var sig = Scip_Signature()
     sig.language = "swift"
-    sig.text = "\(prefix) \(symbol.name)"
+    // An initializer's name is already its keyword: `init(total:)`.
+    sig.text = symbol.kind == .constructor ? symbol.name : "\(prefix) \(symbol.name)"
     return sig
   }
 

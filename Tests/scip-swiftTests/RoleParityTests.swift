@@ -94,60 +94,6 @@ struct RoleParityTests {
     )
   }
 
-  @Test("setter-call occurrences at write anchors carry ReadAccess, never WriteAccess")
-  func setterCallsAtWriteAnchorsAreReads() throws {
-    let index = try Self.sharedIndex()
-    let lib = try Self.sourcesFixture()
-    let test = try Self.testsFixture()
-
-    // Each `self.x = x`-style site emits TWO occurrences at the same anchor: the property
-    // occurrence (WriteAccess) and the setter-call occurrence (its own symbol string,
-    // `.call`-bearing → ReadAccess via the `.reference` clause, never WriteAccess).
-    let expectedAdjacency: [(Fixture, String, String)] = [
-      (lib, "self.x = x", Family.vecXSetter),
-      (lib, "self.y = y", Family.vecYSetter),
-      (lib, "self.content = content", Family.boxContentSetter),
-      (lib, "backing = newValue", Family.observedBackingSetter),
-      (lib, "prepared = true", Family.observedPreparedSetter),
-      (lib, "self.metric = metric", Family.coreMetricSetter),
-      (lib, "set { metric = newValue }", Family.coreMetricSetter),
-      (lib, "calibrated = 0", Family.coreCalibratedSetter),
-      (test, #"poster.label = "demo""#, Family.posterLabelSetter),
-      (test, "observed.computed = 5", Family.observedComputedSetter),
-      (test, "observed.watched = 6", Family.observedWatchedSetter),
-    ]
-
-    for (fixture, assignment, setterSymbol) in expectedAdjacency {
-      let line = try Self.uniqueLine(in: fixture, containing: assignment)
-      let lineOccurrences = index.occurrences(in: fixture.relativePath, atLine: line)
-
-      guard let write = lineOccurrences.first(where: { $0.symbolRoles & Roles.writeBit != 0 })
-      else {
-        Issue.record("no WriteAccess occurrence at \(fixture.relativePath):\(line)")
-        continue
-      }
-      guard let setter = lineOccurrences.first(where: { $0.symbol == setterSymbol })
-      else {
-        Issue.record(
-          "missing setter-call occurrence \(setterSymbol) at \(fixture.relativePath):\(line)")
-        continue
-      }
-      // Same anchor, disjoint access bits.
-      #expect(
-        setter.singleLineRange.startCharacter == write.singleLineRange.startCharacter,
-        "setter call must share the write's anchor column at \(fixture.relativePath):\(line)"
-      )
-      #expect(
-        setter.symbolRoles & Roles.readBit != 0,
-        "setter-call occurrence must carry ReadAccess (\(setterSymbol))"
-      )
-      #expect(
-        setter.symbolRoles & Roles.writeBit == 0 && setter.symbolRoles & Roles.definitionBit == 0,
-        "setter-call occurrence must never carry WriteAccess or Definition (\(setterSymbol))"
-      )
-    }
-  }
-
   @Test("no occurrence carries ReadAccess and WriteAccess simultaneously")
   func noSimultaneousReadAndWrite() throws {
     let index = try Self.sharedIndex()
@@ -185,18 +131,7 @@ struct RoleParityTests {
       (test, "observed.computed == 5 && observed.prepared",
        [Family.observedComputed, Family.observedPrepared]),
       (test, "point.x == 1", [Family.vecX]),
-      // Param reads — D-06 fallback Terms (init/param/operator params read at use
-      // sites; the RHS of `self.x = x` is a read of the `x` parameter).
-      (lib, "self.x = x", [Family.initXParam]),
-      (lib, "self.y = y", [Family.initYParam]),
-      (lib, "self.content = content", [Family.boxContentParam]),
-      (lib, "self.init(x: scalar, y: scalar)", [Family.initScalarParam]),
-      (lib, "lhs.x == rhs.x && lhs.y == rhs.y", [Family.eqLhsParam, Family.eqRhsParam]),
-      (lib, "Vec(x: lhs.x + rhs.x, y: lhs.y + rhs.y)",
-       [Family.plusLhsParam, Family.plusRhsParam]),
-      // Subscript read at `vector[0]` — the property Term and the getter Term, both on
-      // the test-target module header (CR-01: fallback attribution is location-based).
-      (test, "vector[0] == 1", [Family.subscriptTermTests, Family.subscriptGetterTermTests]),
+      (test, "vector[0] == 1", [Family.vecSubscript]),
       // Deep-nesting section (03-02): reads of the stored property in the computed
       // getter bodies (the read-only `doubled` and `calibrated`'s get clause).
       (lib, "metric + metric", [Family.coreMetric]),
@@ -221,11 +156,8 @@ struct RoleParityTests {
 
     // Both directions over the read families: every ReadAccess occurrence of a
     // property/param/subscript family symbol sits at an expected site, and every
-    // expected site has its ReadAccess occurrence. (`observed.watched` and several
-    // param Terms legitimately have no reads at all.)
-    let readFamilySymbols = Family.propertyTerms
-      .union(Family.paramTerms)
-      .union(Family.subscriptTerms)
+    // expected site has its ReadAccess occurrence. (`observed.watched` has no reads.)
+    let readFamilySymbols = Family.propertyTerms.union([Family.vecSubscript])
     let actual = Set(
       index.allOccurrences
         .filter { readFamilySymbols.contains($0.symbol) && $0.symbolRoles & Roles.readBit != 0 }
@@ -245,16 +177,11 @@ struct RoleParityTests {
 
 
 
-  @Test("params are proven on both symbol paths: clean locals and D-06 fallback Terms")
-  func paramsBothSymbolPaths() throws {
+  @Test("a parameter is a local, defined without an access bit and read with ReadAccess")
+  func parameters() throws {
     let index = try Self.sharedIndex()
     let lib = try Self.sourcesFixture()
 
-    // Clean-local path (top-level func params): both symbols exist as definitions with
-    // the Definition bit and no access bit. The store emits no use-site reads for these
-    // params on the pinned toolchain (an empirically confirmed store gap — see the
-    // 03-01 SUMMARY); should a future toolchain add them, this loop requires them to
-    // carry ReadAccess (never WriteAccess) instead of passing vacuously.
     let localRows = index.allOccurrences.filter { $0.symbol.hasPrefix("local ") }
     #expect(!localRows.isEmpty, "the corpus must carry clean `local n` param symbols")
     for row in localRows {
@@ -273,27 +200,19 @@ struct RoleParityTests {
     let textLine = try Self.uniqueLine(in: lib, containing: "public func parse(_ text: String)")
     #expect(
       !index.occurrences(in: lib.relativePath, atLine: textLine)
-        .filter { $0.symbol == "local text" && $0.symbolRoles & Roles.definitionBit != 0 }
+        .filter { $0.symbol.hasPrefix("local text") && $0.symbolRoles & Roles.definitionBit != 0 }
         .isEmpty,
-      "`local text` must be defined at parse(_: String)"
+      "`text` must be defined at parse(_: String)"
     )
     let valueLine = try Self.uniqueLine(in: lib, containing: "public func parse(_ value: Int)")
     #expect(
       !index.occurrences(in: lib.relativePath, atLine: valueLine)
-        .filter { $0.symbol == "local value_1" && $0.symbolRoles & Roles.definitionBit != 0 }
+        .filter { $0.symbol.hasPrefix("local value") && $0.symbolRoles & Roles.definitionBit != 0 }
         .isEmpty,
-      "`local value_1` must be defined at parse(_: Int)"
+      "`value` must be defined at parse(_: Int)"
     )
 
-    // Fallback-Term path: real use-site reads exist and carry ReadAccess (proven
-    // exhaustively in readFamiliesMatchExpectedSites; this asserts the family is live).
-    let paramTermReads = index.allOccurrences.filter {
-      Family.paramTerms.contains($0.symbol) && $0.symbolRoles & Roles.readBit != 0
-    }
-    #expect(
-      !paramTermReads.isEmpty,
-      "D-06 fallback-Term params must have use-site ReadAccess occurrences"
-    )
+    #expect(localRows.contains { $0.symbolRoles & Roles.readBit != 0 })
   }
 
   @Test("enum-case, type, and function references carry ReadAccess; definitions carry none")
@@ -301,7 +220,6 @@ struct RoleParityTests {
     let index = try Self.sharedIndex()
     let lib = try Self.sourcesFixture()
     let test = try Self.testsFixture()
-    let systemPrefix = "scip-swift swift Swift \(ToolchainInfo.pinnedSwiftVersion) "
 
     func expectRead(at fixture: Fixture, anchor: String, symbol: String) throws {
       let line = try Self.uniqueLine(in: fixture, containing: anchor)
@@ -356,49 +274,13 @@ struct RoleParityTests {
     try expectRead(at: test, anchor: "vector.length() > 0", symbol: Family.vecLength)
     try expectRead(at: test, anchor: "Box(content: vector).describe()", symbol: Family.boxDescribe)
     try expectRead(at: test, anchor: "Box(content: vector).unwrap()", symbol: Family.boxUnwrap)
-    try expectRead(at: test, anchor: "schemeShout()", symbol: systemPrefix + "String#schemeShout().")
+    try expectRead(at: test, anchor: "schemeShout()", symbol: Family.extensionPrefix + "Swift/String#schemeShout().")
     try expectRead(at: test, anchor: "conditionallyCompiled()", symbol: Family.conditionallyCompiled)
     try expectRead(at: test, anchor: "let poster = Poster()", symbol: Family.posterInit)
     try expectRead(at: test, anchor: "poster.draw()", symbol: Family.posterDraw)
     try expectRead(at: test, anchor: "let observed = Observed()", symbol: Family.observedInit)
     try expectDefinition(at: lib, anchor: "public func parse(_ text: String)", symbol: Family.parseText)
     try expectDefinition(at: lib, anchor: "public func parse(_ value: Int)", symbol: Family.parseInt)
-  }
-
-  @Test("accessor occurrences (getter/setter/willSet) never carry WriteAccess")
-  func accessorFamilyNeverWrites() throws {
-    let index = try Self.sharedIndex()
-    let lib = try Self.sourcesFixture()
-
-    let rows = index.allOccurrences.filter { Family.accessorTerms.contains($0.symbol) }
-    #expect(!rows.isEmpty, "the corpus must carry accessor-family occurrences")
-    for row in rows {
-      #expect(
-        row.symbolRoles & Roles.writeBit == 0,
-        "accessor occurrence must never carry WriteAccess (\(row))"
-      )
-      if row.symbolRoles & Roles.definitionBit != 0 {
-        #expect(
-          row.symbolRoles & Roles.readBit == 0,
-          "accessor definition must carry no access bit (\(row))"
-        )
-      } else {
-        #expect(
-          row.symbolRoles & Roles.readBit != 0,
-          "non-definition accessor occurrence must carry ReadAccess (\(row))"
-        )
-      }
-    }
-
-    // The willSet accessor for `watched` is present as a definition in the setter-family
-    // `watched=`(+1) form (subKind-driven), at the willSet keyword.
-    let willSetLine = try Self.uniqueLine(in: lib, containing: "willSet {")
-    let willSetDefinitions = index.occurrences(in: lib.relativePath, atLine: willSetLine)
-      .filter { $0.symbol == Family.watchedWillSet && $0.symbolRoles & Roles.definitionBit != 0 }
-    #expect(
-      !willSetDefinitions.isEmpty,
-      "the willSet definition \(Family.watchedWillSet) must exist at the willSet block"
-    )
   }
 
   @Test("definitions carry no access bit and never coexist with ForwardDefinition")
@@ -463,7 +345,7 @@ struct RoleParityTests {
     let committedRows = try JSONDecoder().decode([RoleTableRow].self, from: committed)
 
     // D-15 sanity gates before comparing: non-empty, carries the WriteAccess family,
-    // carries rows for BOTH param symbol paths, and stays within a sane band of the
+    // carries parameter rows, and stays within a sane band of the
     // corpus occurrence count.
     #expect(!committedRows.isEmpty, "the committed role table must not be empty")
     #expect(
@@ -473,13 +355,6 @@ struct RoleParityTests {
     #expect(
       committedRows.contains { $0.symbol.hasPrefix("local ") },
       "the table must contain a clean `local n` param row"
-    )
-    #expect(
-      committedRows.contains { row in
-        Family.paramTerms.contains(row.symbol)
-          && row.symbolRoles & Roles.readBit != 0
-      },
-      "the table must contain a D-06 fallback-Term param read row"
     )
     #expect(
       committedRows.count >= 40 && committedRows.count <= index.allOccurrences.count,
@@ -515,7 +390,7 @@ struct RoleParityTests {
   /// Hand-reviewable constants — the same strings the caret goldens carry.
   private enum Family {
     static let libraryPrefix = "scip-swift swiftpm SchemeFixture . "
-    static let testTargetPrefix = "scip-swift swiftpm SchemeFixtureTests . "
+    static let extensionPrefix = "scip-swift swiftpm SchemeFixtureExt . "
 
     // Property Terms (vars/lets).
     static let vecX = libraryPrefix + "Vec#x."
@@ -526,7 +401,7 @@ struct RoleParityTests {
     static let observedBacking = libraryPrefix + "Observed#backing."
     static let observedWatched = libraryPrefix + "Observed#watched."
     static let observedPrepared = libraryPrefix + "Observed#prepared."
-    static let vecManhattanLength = libraryPrefix + "Vec#manhattanLength."
+    static let vecManhattanLength = extensionPrefix + "SchemeFixture/Vec#manhattanLength."
     // Deep-nesting section (03-02): Lattice.Cell.Core members + the level-1/2 lets.
     static let coreMetric = libraryPrefix + "Lattice#Cell#Core#metric."
     static let coreCalibrated = libraryPrefix + "Lattice#Cell#Core#calibrated."
@@ -539,62 +414,7 @@ struct RoleParityTests {
       coreMetric, coreCalibrated, coreDoubled, latticeOrigin, cellTemplate,
     ]
 
-    // Accessor method forms: getters (zero-arg method string), setters (`name=`), and
-    // the willSet for `watched` (setter-family `watched=`(+1), subKind-driven).
-    static let vecXSetter = libraryPrefix + "Vec#`x=`()."
-    static let vecYSetter = libraryPrefix + "Vec#`y=`()."
-    static let boxContentSetter = libraryPrefix + "Box#`content=`()."
-    static let posterLabelSetter = libraryPrefix + "Poster#`label=`()."
-    static let observedComputedSetter = libraryPrefix + "Observed#`computed=`()."
-    static let observedBackingSetter = libraryPrefix + "Observed#`backing=`()."
-    static let observedPreparedSetter = libraryPrefix + "Observed#`prepared=`()."
-    static let observedWatchedSetter = libraryPrefix + "Observed#`watched=`()."
-    static let coreMetricSetter = libraryPrefix + "Lattice#Cell#Core#`metric=`()."
-    static let coreCalibratedSetter = libraryPrefix + "Lattice#Cell#Core#`calibrated=`()."
-    static let watchedWillSet = libraryPrefix + "Observed#`watched=`(+1)."
-    static let accessorTerms: Set<String> = [
-      libraryPrefix + "Vec#x().", libraryPrefix + "Vec#y().",
-      libraryPrefix + "Box#content().", libraryPrefix + "Poster#label().",
-      libraryPrefix + "Observed#computed().", libraryPrefix + "Observed#backing().",
-      libraryPrefix + "Observed#watched().", libraryPrefix + "Observed#prepared().",
-      libraryPrefix + "Vec#manhattanLength().",
-      // Deep-nesting section (03-02) accessors.
-      libraryPrefix + "Lattice#Cell#Core#metric().", coreMetricSetter,
-      libraryPrefix + "Lattice#Cell#Core#doubled().",
-      libraryPrefix + "Lattice#Cell#Core#calibrated().", coreCalibratedSetter,
-      libraryPrefix + "Lattice#origin().", libraryPrefix + "Lattice#`origin=`().",
-      libraryPrefix + "Lattice#Cell#template().", libraryPrefix + "Lattice#Cell#`template=`().",
-      vecXSetter, vecYSetter, boxContentSetter, posterLabelSetter,
-      observedComputedSetter, observedBackingSetter, observedPreparedSetter,
-      observedWatchedSetter, watchedWillSet,
-    ]
-
-    // Param Terms — D-06 fallback (local-context `A...L_` manglings the parser does not
-    // decode; init/param/operator params, each under the canonical module header).
-    static let initXParam = libraryPrefix + "`s:13SchemeFixture3VecV1x1yACSi_SitcfcADL_Sivp`."
-    static let initYParam = libraryPrefix + "`s:13SchemeFixture3VecV1x1yACSi_SitcfcAEL_Sivp`."
-    static let initScalarParam = libraryPrefix + "`s:13SchemeFixture3VecV6scalarACSi_tcfcADL_Sivp`."
-    static let eqLhsParam = libraryPrefix + "`s:13SchemeFixture3VecV2eeoiySbAC_ACtFZ3lhsL_ACvp`."
-    static let eqRhsParam = libraryPrefix + "`s:13SchemeFixture3VecV2eeoiySbAC_ACtFZ3rhsL_ACvp`."
-    static let plusLhsParam = libraryPrefix + "`s:13SchemeFixture3VecV1poiyA2C_ACtFZ3lhsL_ACvp`."
-    static let plusRhsParam = libraryPrefix + "`s:13SchemeFixture3VecV1poiyA2C_ACtFZ3rhsL_ACvp`."
-    static let boxContentParam = libraryPrefix + "`s:13SchemeFixture3BoxV7contentACyxGx_tcfcADL_xvp`."
-    static let paramTerms: Set<String> = [
-      initXParam, initYParam, initScalarParam, eqLhsParam, eqRhsParam,
-      plusLhsParam, plusRhsParam, boxContentParam,
-      libraryPrefix + "`s:13SchemeFixture3VecVyS2icip5indexL_Sivp`.",
-    ]
-
-    // Subscript Terms — raw-USR fallback under WR-01, on BOTH module headers: the
-    // declarations carry the SchemeFixture header, the test-target use sites carry the
-    // SchemeFixtureTests header (CR-01: fallback attribution stays location-based).
-    static let subscriptTerm = libraryPrefix + "`s:13SchemeFixture3VecVyS2icip`."
-    static let subscriptTermTests = testTargetPrefix + "`s:13SchemeFixture3VecVyS2icip`."
-    static let subscriptGetterTerm = libraryPrefix + "`s:13SchemeFixture3VecVyS2icig`."
-    static let subscriptGetterTermTests = testTargetPrefix + "`s:13SchemeFixture3VecVyS2icig`."
-    static let subscriptTerms: Set<String> = [
-      subscriptTerm, subscriptTermTests, subscriptGetterTerm, subscriptGetterTermTests,
-    ]
+    static let vecSubscript = libraryPrefix + "Vec#subscript()."
 
     // Enum-case Terms + the enum type.
     static let spectrumType = libraryPrefix + "Spectrum#"
@@ -614,7 +434,7 @@ struct RoleParityTests {
     static let vecInitPlusOne = libraryPrefix + "Vec#init(+1)."
     static let vecPlus = libraryPrefix + "Vec#+()."
     static let vecLength = libraryPrefix + "Vec#length()."
-    static let boxDescribe = libraryPrefix + "Box#describe()."
+    static let boxDescribe = extensionPrefix + "SchemeFixture/Box#describe()."
     static let boxUnwrap = libraryPrefix + "Box#unwrap()."
     static let posterInit = libraryPrefix + "Poster#init()."
     static let posterDraw = libraryPrefix + "Poster#draw()."
@@ -627,11 +447,9 @@ struct RoleParityTests {
     /// pinned families; the in-code sweeps above remain the exhaustive oracle).
     static let closedFamilySymbols: Set<String> =
       propertyTerms
-      .union(accessorTerms)
-      .union(paramTerms)
-      .union(subscriptTerms)
+      .union([vecSubscript])
       .union(enumCaseTerms)
-      .union(["local text", "local value_1"])
+      .union(["local text_9", "local value_10"])
   }
 
   // MARK: - Built-index plumbing

@@ -287,7 +287,7 @@ struct DeterminismTests {
 
   @Test("cached run persists a per-document USR side map beside the .scipdoc (D-09)")
   func cachedRunPersistsUSRSideMap() throws {
-    let fixtureRepoPath = Self.fixturePath("MiniSwiftPackage")
+    let fixtureRepoPath = Self.fixturePath("DocumentationFixture")
     let fixtureBuildPath = (fixtureRepoPath as NSString).appendingPathComponent(".build")
     defer { try? FileManager.default.removeItem(atPath: fixtureBuildPath) }
 
@@ -313,16 +313,16 @@ struct DeterminismTests {
     ).build()
     #expect(!index.documents.isEmpty)
 
-    let greeterPath = (fixtureRepoPath as NSString)
-      .appendingPathComponent("Sources/MiniSwiftPackage/Greeter.swift")
-    let hash = try ContentHasher.sha256Hex(of: greeterPath)
+    let sourcePath = (fixtureRepoPath as NSString)
+      .appendingPathComponent("Sources/DocumentationFixture/Documented.swift")
+    let hash = try ContentHasher.sha256Hex(of: sourcePath)
     let cacheKey = CacheStore.documentCacheKey(
-      relativePath: "Sources/MiniSwiftPackage/Greeter.swift", hash: hash)
+      relativePath: "Sources/DocumentationFixture/Documented.swift", hash: hash)
     let docsDir = (cacheDir as NSString).appendingPathComponent("docs")
     #expect(
       FileManager.default.fileExists(
         atPath: (docsDir as NSString).appendingPathComponent("\(cacheKey).scipdoc")),
-      "the Greeter document must be cached"
+      "the document must be cached"
     )
     #expect(
       FileManager.default.fileExists(
@@ -331,8 +331,8 @@ struct DeterminismTests {
     )
 
     let sideMap = try #require(
-      store.loadUSRMap(relativePath: "Sources/MiniSwiftPackage/Greeter.swift", hash: hash))
-    #expect(!sideMap.isEmpty, "the D-06 parameter fallback must be recorded in the side map")
+      store.loadUSRMap(relativePath: "Sources/DocumentationFixture/Documented.swift", hash: hash))
+    #expect(!sideMap.isEmpty, "the extension, which has no name of its own, must be recorded in the side map")
     for (symbolString, usr) in sideMap {
       #expect(symbolString.hasPrefix("scip-swift"), "keys are canonical symbol strings")
       #expect(symbolString.contains("`s:"), "only raw-USR fallback symbols ride the side map")

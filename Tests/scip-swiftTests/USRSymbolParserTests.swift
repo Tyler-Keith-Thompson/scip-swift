@@ -3,11 +3,9 @@ import Testing
 
 @testable import scip_swift
 
-/// Requirement: SYM-03 / D-05 — the USR grammar corpus (spike-verified real USRs plus the
-/// engine's own fixture USRs), the retroactive owner-module attribution rule, punycode and
-/// operator decoding, accessor/constructor DeclKind mapping, and the D-06 totality posture
-/// over adversarial input (T-02-01: the parser is total — bounded reads, no traps, nil on
-/// any miss).
+/// Requirement: SYM-03 / D-05 — real Swift and Clang USRs, the declaring-module attribution rule,
+/// punycode and operator decoding, accessor/constructor DeclKind mapping, and the D-06 totality
+/// posture over adversarial input (T-02-01: the parser is total, nil on any miss).
 @Suite("USRSymbolParser")
 struct USRSymbolParserTests {
   private let toolchain = ToolchainInfo.pinnedSwiftVersion
@@ -23,13 +21,13 @@ struct USRSymbolParserTests {
 
   private func canonical(
     _ usr: String, name: String, kind: IndexSymbolKind, subKind: IndexSymbolSubKind = .none,
-    isSystemLocation: Bool = false
+    isSystemModule: Bool = false
   ) -> String? {
     guard let parsed = USRSymbolParser.parse(usr) else { return nil }
     return USRSymbolMapper.canonicalSymbolString(
       parsed: parsed,
       symbol: makeSymbol(usr: usr, name: name, kind: kind, subKind: subKind),
-      isSystemLocation: isSystemLocation,
+      isSystemModule: SDKModules.compilerModules.contains(parsed.module) || isSystemModule,
       toolchainVersion: toolchain
     )
   }
@@ -40,29 +38,20 @@ struct USRSymbolParserTests {
   func methodOnStruct() throws {
     let parsed = try #require(USRSymbolParser.parse("s:16MiniSwiftPackage7GreeterV5greetSSyF"))
     #expect(parsed.module == "MiniSwiftPackage")
-    #expect(!parsed.isSystemModule)
     #expect(parsed.containers.map(\.name) == ["Greeter"])
     #expect(parsed.containers.first?.kind == .struct)
     #expect(parsed.name == "greet")
   }
 
-  @Test("retroactive extension attributes to the owner module, never the declaring module")
-  func retroactiveExtensionAttributesToOwnerModule() throws {
-    // s:SS17CapabilityFixtureE9spikeFlagSSyF: SS = String (Swift stdlib), 17CapabilityFixtureE
-    // = the EXTENDING module. SYM-02: the emitted symbol uses the extended type's owner module
-    // header — never the declaring file's module.
-    let parsed = try #require(USRSymbolParser.parse("s:SS17CapabilityFixtureE9spikeFlagSSyF"))
-    #expect(parsed.module == "Swift")
-    #expect(parsed.isSystemModule)
-    #expect(parsed.containers.map(\.name) == ["String"])
-    #expect(parsed.name == "spikeFlag")
-    #expect(parsed.extendingModule == "CapabilityFixture")
+  @Test("a member another module's extension adds is in that module, under the type's own")
+  func retroactiveExtensionBelongsToItsModule() throws {
+    // (extension in CapabilityFixture):Swift.String.spikeFlag() -> Swift.String
+    let usr = "s:SS17CapabilityFixtureE9spikeFlagSSyF"
+    let expected = "scip-swift swiftpm CapabilityFixture . Swift/String#spikeFlag()."
 
-    let symbol = try #require(
-      canonical(
-        "s:SS17CapabilityFixtureE9spikeFlagSSyF", name: "spikeFlag()", kind: .instanceMethod))
-    #expect(symbol == "scip-swift swift Swift \(toolchain) String#spikeFlag().")
-    #expect(!symbol.contains("CapabilityFixture"), "the declaring module must not appear")
+    let actual = canonical(usr, name: "spikeFlag()", kind: .instanceMethod)
+
+    #expect(actual == expected)
   }
 
   @Test("same-module cross-file extension keeps the extended type's path")
@@ -77,26 +66,15 @@ struct USRSymbolParserTests {
     #expect(symbol == "scip-swift swiftpm CapabilityFixture . Shape#area2().")
   }
 
-  @Test("word-substituted extending module decodes (retroactive on a user-module type)")
+  @Test("an extending module spelled with the extended type's words decodes")
   func wordSubstitutedExtendingModule() throws {
-    // Real USR shape from SchemeFixtureExt: the extending module shares words with the
-    // extended type's module, so the mangler encodes it as `0<word-refs><literal>` —
-    // `0aB3Ext` = Scheme(word 0) + Fixture(word 1, final ref) + literal "Ext". Verified
-    // against `swift-demangle`: (extension in SchemeFixtureExt):SchemeFixture.Box.describe().
-    let parsed = try #require(
-      USRSymbolParser.parse("s:13SchemeFixture3BoxV0aB3ExtE8describeSSyF"))
-    #expect(parsed.module == "SchemeFixture")
-    #expect(!parsed.isSystemModule)
-    #expect(parsed.containers.map(\.name) == ["Box"])
-    #expect(parsed.containers.first?.kind == .struct)
-    #expect(parsed.name == "describe")
-    #expect(parsed.extendingModule == "SchemeFixtureExt")
+    // (extension in SchemeFixtureExt):SchemeFixture.Box.describe() -> Swift.String
+    let usr = "s:13SchemeFixture3BoxV0aB3ExtE8describeSSyF"
+    let expected = "scip-swift swiftpm SchemeFixtureExt . SchemeFixture/Box#describe()."
 
-    let symbol = try #require(
-      canonical(
-        "s:13SchemeFixture3BoxV0aB3ExtE8describeSSyF", name: "describe()", kind: .instanceMethod)
-    )
-    #expect(symbol == "scip-swift swiftpm SchemeFixture . Box#describe().")
+    let actual = canonical(usr, name: "describe()", kind: .instanceMethod)
+
+    #expect(actual == expected)
   }
 
   @Test(
@@ -132,7 +110,6 @@ struct USRSymbolParserTests {
     #expect(parsed.module == "MyMod")
     #expect(parsed.containers.map(\.name) == ["Box"])
     #expect(parsed.name == "draw")
-    #expect(parsed.extendingModule == "MyMod")
   }
 
   @Test("punycode identifiers resolve to their real names")
@@ -157,7 +134,6 @@ struct USRSymbolParserTests {
   func stdlibStringMapsToSystemHeader() throws {
     let parsed = try #require(USRSymbolParser.parse("s:SS"))
     #expect(parsed.module == "Swift")
-    #expect(parsed.isSystemModule)
     #expect(parsed.containers.isEmpty)
     #expect(parsed.name == "String")
 
@@ -175,7 +151,6 @@ struct USRSymbolParserTests {
     // at their use sites (RESEARCH Q4), so the location can never supply the header.
     let parsed = try #require(USRSymbolParser.parse("s:SQ"))
     #expect(parsed.module == "Swift")
-    #expect(parsed.isSystemModule)
     #expect(parsed.containers.isEmpty)
     #expect(parsed.name == "Equatable")
 
@@ -189,7 +164,6 @@ struct USRSymbolParserTests {
     // by the length-prefixed word and the `P` protocol kind letter.
     let parsed = try #require(USRSymbolParser.parse("s:s23CustomStringConvertibleP"))
     #expect(parsed.module == "Swift")
-    #expect(parsed.isSystemModule)
     #expect(parsed.containers.isEmpty)
     #expect(parsed.name == "CustomStringConvertible")
 
@@ -216,17 +190,9 @@ struct USRSymbolParserTests {
     #expect(equals == "scip-swift swift Swift \(toolchain) Equatable#`==`().")
   }
 
-  @Test("unknown stdlib substitutions stay unparseable (fail-soft totality)")
-  func unknownSubstitutionsStayUnparseable() {
-    // SD (Dictionary), SA (AutoreleasingUnsafeMutablePointer), and So (__C) demangle to
-    // stdlib types OUTSIDE the resolved set — non-protocol substitutions intentionally
-    // stay unresolved (D-06 fail-soft), and a truncated implicit word is a miss.
-    #expect(USRSymbolParser.parse("s:SD") == nil, "SD (Dictionary) is outside the resolved set")
-    #expect(USRSymbolParser.parse("s:SA") == nil, "SA is outside the resolved set")
-    #expect(USRSymbolParser.parse("s:So") == nil, "So (__C) is outside the resolved set")
-    #expect(
-      USRSymbolParser.parse("s:s12") == nil,
-      "a truncated Swift-module implicit word is a miss, never a partial parse")
+  @Test("a truncated name is a miss, never a partial parse")
+  func truncatedNameIsUnparseable() {
+    #expect(USRSymbolParser.parse("s:s12") == nil)
   }
 
   @Test("the enumerated protocol-substitution set parses (empirical mangler sweep)")
@@ -246,7 +212,6 @@ struct USRSymbolParserTests {
     for (letters, name) in expectedNames.sorted(by: { $0.key < $1.key }) {
       let parsed = USRSymbolParser.parse("s:\(letters)")
       #expect(parsed?.module == "Swift", "s:\(letters) must resolve under the Swift module")
-      #expect(parsed?.isSystemModule == true, "s:\(letters) must be system from the parse")
       #expect(parsed?.name == name, "s:\(letters) must resolve to \(name), got \(parsed?.name ?? "nil")")
       let symbol = canonical("s:\(letters)", name: name, kind: .protocol)
       #expect(
@@ -333,11 +298,9 @@ struct USRSymbolParserTests {
     #expect(parsed.module == "SchemeFixture")
     #expect(parsed.containers.isEmpty)
     #expect(parsed.name == "SchemeFixture")
-    #expect(parsed.extendingModule == nil)
     #expect(!parsed.isOperator)
     // Membership is the caller's decision (PackageTargetMap supplies it through
     // isSystemLocation) — the production stays pure and parses only the name.
-    #expect(!parsed.isSystemModule)
   }
 
   @Test("module import USR maps to the swiftpm form for local targets")
@@ -350,13 +313,57 @@ struct USRSymbolParserTests {
   @Test("module import USR maps to the swift+pin form for external modules")
   func moduleImportUSRExternalForm() throws {
     let symbol = try #require(
-      canonical("c:@M@Foundation", name: "Foundation", kind: .module, isSystemLocation: true))
+      canonical("c:@M@Foundation", name: "Foundation", kind: .module, isSystemModule: true))
     #expect(symbol == "scip-swift swift Foundation \(toolchain) Foundation/")
   }
 
   @Test("empty c:@M@ remainder stays unparseable (D-06 fallback)")
   func emptyModuleUSRStaysUnparseable() {
     #expect(USRSymbolParser.parse("c:@M@") == nil)
+  }
+
+  // MARK: - Objective-C
+
+  @Test(
+    "a declaration Objective-C can see has its Swift module, type and name",
+    arguments: [
+      ("c:@M@App@objc(cs)Screen", "Screen", .class, "scip-swift swiftpm App . Screen#"),
+      (
+        "c:@M@App@objc(cs)Screen(im)show:animated:", "show(_:animated:)", .instanceMethod,
+        "scip-swift swiftpm App . Screen#show()."
+      ),
+      (
+        "c:@M@App@objc(pl)ScreenDelegate(im)done:", "done(_:)", .instanceMethod,
+        "scip-swift swiftpm App . ScreenDelegate#done()."
+      ),
+      (
+        "c:@M@App@E@Mode@ModeOn", "on", .enumConstant,
+        "scip-swift swiftpm App . Mode#on."
+      ),
+      (
+        "c:@CM@App@@objc(cs)NSString(im)shout", "shout()", .instanceMethod,
+        "scip-swift swiftpm App . __C/NSString#shout()."
+      ),
+    ] as [(String, String, IndexSymbolKind, String)])
+  func objectiveCVisibleDeclarations(
+    usr: String, name: String, kind: IndexSymbolKind, expected: String
+  ) {
+    let actual = canonical(usr, name: name, kind: kind)
+
+    #expect(actual == expected)
+  }
+
+  @Test(
+    "an Objective-C or C declaration is in Swift's module for them",
+    arguments: [
+      ("c:objc(cs)NSObject", "NSObject", .class, "NSObject#"),
+      ("c:objc(cs)NSObject(im)init", "init()", .constructor, "NSObject#init()."),
+      ("c:@F@memcpy", "memcpy(_:_:_:)", .function, "memcpy()."),
+    ] as [(String, String, IndexSymbolKind, String)])
+  func clangDeclarations(usr: String, name: String, kind: IndexSymbolKind, descriptors: String) {
+    let actual = canonical(usr, name: name, kind: kind)
+
+    #expect(actual == "scip-swift swift __C \(toolchain) \(descriptors)")
   }
 
   // MARK: - D-06 totality over adversarial input (T-02-01)
@@ -378,11 +385,8 @@ struct USRSymbolParserTests {
       "s:16MiniSwiftPackage🎉🎉",  // multi-byte runes inside a word
       "s:16Mini SwiftPackage",  // space inside the identifier region
       "s:-5word",  // negative-ish length marker
-      "c:objc(cs)NSObject",  // non-Swift scheme
       "so: NSObject",  // non-Swift scheme with space
       "_:$s16MiniSwiftPackage",  // demangled-name style input
-      "s:SD",  // stdlib type substitution outside the resolved set (Dictionary; 04-02 resolved the protocol set only)
-      "s:So8NSObjectC",  // ObjC class substitution outside the corpus
       "s:16MiniSwiftPackage7GreeterVx",  // tail begins mid-type-mangling
       "s:16MiniSwiftPackage7GreeterVy",  // signature-only tail without name
     ]

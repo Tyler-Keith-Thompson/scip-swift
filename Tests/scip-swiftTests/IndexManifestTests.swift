@@ -154,9 +154,9 @@ struct IndexManifestTests {
       packageManifestFingerprint: ""))
   }
 
-  @Test("the format constant is 6 — visibility, demangler-exact names, repo-local imports of nested modules")
+  @Test("the format constant is 7 — enclosing ranges, source signatures, declaring-module paths")
   func formatConstantIsCurrent() {
-    #expect(SymbolFormatVersion.current == 6)
+    #expect(SymbolFormatVersion.current == 7)
   }
 
   @Test("old manifest without symbolFormatVersion fails decode — decode failure means invalidation (D-09)")

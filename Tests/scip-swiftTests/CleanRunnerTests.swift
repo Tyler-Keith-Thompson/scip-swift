@@ -87,8 +87,8 @@ struct CleanRunnerTests {
       #expect(
         output.contains("error:"), "compiler output must be carried in full: \(output.prefix(200))")
       #expect(
-        output.contains("injectedSyntaxErrorMarker"),
-        "the failing source line must appear in the compiler output")
+        output.contains("Greeter.swift:13:"),
+        "the failing file and line must appear in the compiler output")
     }
   }
 

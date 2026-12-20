@@ -11,21 +11,20 @@ env:
   # ScipSwiftVersion.scipCliVersion must match — the ScipCLIGate suite cross-checks
   # the running binary's version against it. Bumps are explicit.
   SCIP_CLI_VERSION: "0.9.0"
-  # Requirement (02-04, gap closure): the pinned Swift toolchain pair. Swift 6.2.4 ships
-  # in Xcode 26.3 (per swift.org release metadata), and the committed snapshot goldens
+  # Requirement (02-04, gap closure): the pinned Swift toolchain pair. Swift 6.4.2 ships
+  # in Xcode 27.2, and the committed snapshot goldens
   # are generated under exactly this toolchain — CI must build with it, never the runner
-  # default (macos-26 defaults to Xcode 26.6 / Swift 6.3.3). The select-and-verify step
+  # default (which can differ). The select-and-verify step
   # below enforces the pair fail-loud (T-02-10/T-02-11); the in-suite ToolchainDriftGuard
   # re-asserts it inside swift test.
-  SWIFT_TOOLCHAIN_PIN: "6.2.4"
-  XCODE_PIN: "26.3"
+  SWIFT_TOOLCHAIN_PIN: "6.4.2"
+  XCODE_PIN: "27.2"
 
 jobs:
   build-and-test:
     # Requirement: macOS host — building/indexing Apple-platform code needs Xcode + the iOS SDK,
     # which Apple does not ship for Linux (design.md Risks).
-    # macos-26's DEFAULT toolchain (Xcode 26.6 / Swift 6.3.3) is NOT trusted: the image also
-    # ships Xcode 26.3 (Swift 6.2.4), and the "Select and verify the pinned Swift toolchain"
+    # The image's DEFAULT toolchain is NOT trusted: the "Select and verify the pinned Swift toolchain"
     # step below selects it via DEVELOPER_DIR and fails loudly on any drift — Package.swift
     # requires swift-tools-version 6.2 and the goldens require the .swift-version pin.
     runs-on: macos-26

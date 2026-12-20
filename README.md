@@ -2,13 +2,19 @@
 # scip-swift
 
 > **This is a fork** of [jarvis-intelligence/scip-swift](https://github.com/jarvis-intelligence/scip-swift)
-> for the Tectum project. It writes `SymbolInformation.visibility`
-> ([scip-code/scip#532](https://github.com/scip-code/scip/pull/532)), reads an index store another
-> build made (`--index-store-path`), works with Swift 6.4's build system, and spells private names
-> and names with repeated words in full. Install it from a tag:
+> for the Tectum project. On top of upstream it
+>
+> - writes `SymbolInformation.visibility`
+>   ([scip-code/scip#532](https://github.com/scip-code/scip/pull/532)), signatures as the source
+>   declares them, and the enclosing range of every declaration;
+> - files each symbol under the module that declares it, and reads Objective-C names;
+> - reads an index store another build made (`--index-store-path`);
+> - works with Swift 6.4's build system.
+>
+> Install it from a tag:
 >
 > ```sh
-> git clone --branch v0.3.0-visibility.1 https://github.com/Tyler-Keith-Thompson/scip-swift.git
+> git clone --branch v0.3.0-visibility.2 https://github.com/Tyler-Keith-Thompson/scip-swift.git
 > cd scip-swift
 > swift build -c release   # .build/release/scip-swift
 > ```
@@ -26,7 +32,7 @@ that powers Xcode's own "jump to definition" and SourceKit-LSP.
    - Xcode-project repos: `xcodebuild ... COMPILER_INDEX_STORE_ENABLE=YES`
 2. It reads the resulting IndexStore via `IndexStoreDB`'s `SymbolOccurrence` query API.
 3. It maps each occurrence to a SCIP `Occurrence`/`SymbolInformation` — including symbol
-   relationships (overrides), role bits, and minimal signatures — and emits a `.scip` file.
+   relationships (overrides), role bits, enclosing ranges and signatures — and emits a `.scip` file.
 
 ## Architecture
 
@@ -110,17 +116,19 @@ to a persistent cache:
   reprocesses what changed.
 - The cache is invalidated wholesale when the Swift toolchain version, `scip-swift` version,
   indexstore-db revision, build backend, or the emitted symbol format version
-  (`symbolFormatVersion`, currently 6 — format 1 is the raw-USR era, format 2 the canonical
+  (`symbolFormatVersion`, currently 7 — format 1 is the raw-USR era, format 2 the canonical
   descriptor-chain scheme, format 3 composite path+content-hash cache keys, format 4 import
   occurrences + Test bits, format 5 relationship bytes: type-level is_implementation edges,
   relationship-target external symbols, and stdlib-protocol canonical forms, format 6 visibility
-  and demangler-exact names) changes
+  and demangler-exact names, format 7 enclosing ranges, source signatures and declaring-module
+  paths) changes
   (recorded in `manifest.json`). A manifest that fails
   to decode — e.g. written by an older engine without
   the current fields — is treated as no manifest: the cache is discarded wholesale, so
   old-format caches never mix with new-format output.
 - The index builder additionally fingerprints the overload table (SHA-256 over each overload
-  group's identity and its source-ordered member USRs) as a global cache-validation key:
+  group's identity and its source-ordered member USRs), the repository's and the SDKs' module
+  names and the classes `@objc(Name)` renames as a global cache-validation key:
   overload indices `(+N)` depend on every group member repo-wide, so any overload change
   anywhere — even in files whose own content did not change — invalidates cached documents.
   This granularity is deliberately conservative (any overload edit invalidates everything);
@@ -131,7 +139,7 @@ to a persistent cache:
   `.scipdoc` and invalidates atomically with it. The `.scipdoc`/`.usrmap` keys are composite by
   design — SHA-256 over `relativePath || 0x00 || contentHash` — so two byte-identical files
   never share a cache entry and a renamed file misses naturally and rebuilds; a format bump
-  (e.g. to the current `symbolFormatVersion` 3) wholesale-invalidates older caches via the
+  wholesale-invalidates older caches via the
   manifest gate.
 - `--index-only` reuses the already-built IndexStore under the cache directory (it does not
   rebuild), so it fails with `indexStoreNotFoundForIndexOnly` if no prior indexed build exists
@@ -192,8 +200,7 @@ ReadAccess/WriteAccess bits. The `RoleParity` suite
 frozen access-bit contract (write > read/reference > no access bit; call sites contribute
 nothing): it rebuilds the SchemeFixture index in-process and asserts role bits for every
 occurrence family — property writes (both directions over the eleven write sites),
-property/param/subscript reads, params on both symbol paths (clean `local n` symbols and
-raw-USR fallback Terms), enum-case/type/function references, accessors including willSet,
+property/param/subscript reads, params as `local n` symbols, enum-case/type/function references
 and the definition invariants — against the committed expectation table
 `Fixtures/SchemeFixture/role-table.json`. Regenerate that table with
 `UPDATE_ROLE_TABLE=1 swift test --filter RoleParity`, under the pinned toolchain only (same
@@ -234,49 +241,32 @@ scip.proto's Find-implementations semantics) IS emitted, and every emitted edge 
 expected. The 04-02 emission seams: (a) the clause-relation harvest attaches type-level
 edges to the type's SymbolInformation in its defining document; (b) retroactive
 extension-declared conformances ride the EXTENSION document via a carrier
-SymbolInformation for the type's canonical string (D-23); (c) relationship targets that
+SymbolInformation for the type's canonical string (D-23) when another module of the repository
+defines the type, and go with the definition when the same module does; (c) relationship targets that
 never appear as occurrences mint into `external_symbols` (fresh and cache-served
 documents symmetrically); (d) relationships are emitted pre-canonicalized (ascending
 target sort + flag OR-merge, the Go `CanonicalizeRelationships` port); (e) external
 protocols (`Equatable`, `CustomStringConvertible`, …) resolve to the frozen Swift-module
 form (`scip-swift swift Swift <pin> Equatable#`) via the stdlib-protocol USR parser
-rules, with system-ness from the parse. The suite also pins the NON-edges (implicit
-default-implementation occurrences at conformance-declaration lines contribute no
-relationship) and the corpus invariants (flags, ascending target order, one row per
+rules, with system-ness from the parse. The suite also pins the corpus invariants (flags, ascending target order, one row per
 symbol/target pair) against the committed expectation table
 `Fixtures/HierarchiesFixture/relationship-table.json`. Regenerate that table with
 `UPDATE_RELATIONSHIP_TABLE=1 swift test --filter RelationshipParity`, under the pinned
 toolchain only (same discipline as the snapshot goldens: relationship rows are
 toolchain-sensitive data).
 
-### Hierarchy answerability oracles (`CallHierarchy`/`TypeHierarchy`, REL-02/REL-03)
+### Hierarchy oracles (`CallHierarchy`/`TypeHierarchy`, REL-02/REL-03)
 
 Call and type hierarchies are gated by consumer-simulation oracles that prove the
 questions a consumer asks are answerable from the emitted index alone (both suites
 rebuild the `Fixtures/HierarchiesFixture` index in-process, same scaffolding as
 RelationshipParity, riding the same single `swift test` CI step):
 
-- **`CallHierarchyAnswerability`** (`Tests/scip-swiftTests/CallHierarchyAnswerabilityTests.swift`,
-  REL-02): scip.proto's `SymbolRole` has exactly eight values and NO `Call` bit, and
-  `Relationship` has only the four flags — there is no protocol surface for synthesized
-  call edges, and abusing the flags as a call channel would corrupt Find References. The
-  index therefore carries every call site as a reference occurrence with exact position
-  and access bits, and the suite simulates the consumer derivation: a symbol is
-  function-family when its SymbolInformation kind is constructor/function/getter/method/
-  setter (this keeps raw-USR fallback-Term functions — conditional-conformance witnesses,
-  the default implementation — visible) or its canonical descriptor ends `).` (minted
-  external symbols such as `Swift String#init().`); per document, occurrences ordered by
-  position attribute to the nearest-preceding function definition, gated on carrying an
-  access bit (role-0 implicit availability rows are skipped, exactly like the def-gated
-  relationship emission). outgoing/incoming sets are asserted BOTH directions for every
-  fixture function — the full cross-module chain (`extCallerOfCaller → extCaller →
-  coreDriver → Circle init + drawAll`), dynamic dispatch (existential, class-virtual, and
-  generic-constraint sites) asserted via the access bit + position, and corpus-wide
-  attribution invariants (exactly-once, no phantom attribution, leaves empty). Documented
-  v1 shapes: occurrence-only fallback-Term call sites (`Double(spokes)`, array literals)
-  are not answerable by name, and the `extCallerOfCaller` canonical string carries a
-  word-substitution mis-parse (`extCallerOf`. — display name stays truthful) pinned
-  as-is; both are recorded watch items, not emission contracts.
+- **`CallHierarchyTests`** (REL-02): SCIP has no role for a call, so a consumer attributes each
+  reference to the innermost definition whose enclosing range holds it. The suite does that over
+  the whole fixture and compares what each function and property refers to with a list written from
+  the source: calls across modules, through an existential, a class and a generic constraint, and
+  from property bodies.
 - **`TypeHierarchyAnswerability`** (`Tests/scip-swiftTests/TypeHierarchyAnswerabilityTests.swift`,
   REL-03): supertypes(T) = the `is_implementation` targets on every SymbolInformation
   whose symbol is T (scip.proto's Dog/Animal Find-implementations semantics); subtypes
@@ -290,12 +280,6 @@ RelationshipParity, riding the same single `swift test` CI step):
   and the type-level expectations reconcile with `relationship-table.json`'s
   `isReference=false` rows (the RelationshipParity golden).
 
-These consumer-derivation semantics are the definition of answerability that the
-Phase-6 end-to-end validation (jarvis callHierarchy/typeHierarchy queries) checks
-against: incoming/outgoing calls derive from call occurrences + nearest-preceding
-function definition; supertypes/implementations from forward `is_implementation` reads
-and reverse relationship scans including external symbols.
-
 ### Import occurrences (`ImportOccurrence`, SYM-04)
 
 Every written `import` / `@testable import` statement emits exactly ONE occurrence with
@@ -307,11 +291,12 @@ frozen Phase-1 scheme (module descriptors end in `/`, never `#`):
 - repo-local target module: `scip-swift swiftpm <Module> . <Module>/`
 - external/system module: `scip-swift swift <Module> <pinned Swift version> <Module>/`
 
-The manager choice comes from a fail-soft SwiftSyntax parse of the repo's `Package.swift`
-(`PackageTargetMap`): a module named in the target list is repo-local; everything else
-(Foundation, Testing, SDK modules) uses the `swift` manager plus the pinned toolchain
-version. Module symbols land in `external_symbols` with the module's own name as the
-display name. Implicit module occurrences — Swift Testing's macro expansion floods every
+A module is `swiftpm` when the repository compiles it: the index store has a file of it, or the
+root `Package.swift` names it (`PackageTargetMap`). Of the rest, the modules of Apple's SDKs and the
+toolchain (`SDKModules`) are `swift` with the pinned version, and a dependency's are `swiftpm`.
+Every compiled file also defines its module, so a module that only re-exports others has a
+definition. Other modules land in `external_symbols` with the module's own name as the display name.
+Implicit module occurrences — Swift Testing's macro expansion floods every
 `#expect`/`@Suite` site with `c:@M@Testing` references — are filtered
 (`!roles.contains(.implicit)`): they still emit as references to the module symbol but
 never carry the Import role. The `ImportOccurrence` suite
@@ -337,11 +322,6 @@ both directions and pins the composed bit values on concrete sites.
 
 ### Clean-runner reproducibility (`CleanRunner`, PROJ-01)
 
-A cache written under symbol
-format 4 is wholesale-invalidated by the next run (the manifest gate; the current
-emitted-byte format version is 5 — see `SymbolFormatVersion` in
-`Sources/scip-swift/Caching/IndexManifest.swift`).
-
 `scip-swift index` on a cold cache reproduces byte-identical output. The CLI default
 path (no `--cache-dir`/`--index-only`) is cold by construction — scratch, index DB, and
 cache all land in a fresh temp directory. The `CleanRunner` suite
@@ -351,10 +331,9 @@ default-path double-run) must serialize byte-identical indexes with non-empty do
 per-document symbols AND occurrences, and definition / reference-bearing counts above
 thresholds — never an empty-but-lint-clean index. Build failures surface actionably:
 an injected syntax error in a fixture COPY throws `BuildError.buildFailed` whose message
-names `swift build` and carries the full compiler output. A cache written under symbol
-format 3 is wholesale-invalidated by the next run (the manifest gate; the current
-emitted-byte format version is 4 — see `SymbolFormatVersion` in
-`Sources/scip-swift/Caching/IndexManifest.swift`).
+names `swift build` and carries the full compiler output. A cache written under an older
+symbol format is wholesale-invalidated by the next run (the manifest gate; see
+`SymbolFormatVersion` in `Sources/scip-swift/Caching/IndexManifest.swift`).
 
 ## macOS-host requirement
 
@@ -366,41 +345,35 @@ the common case for a real iOS app repo. If the underlying build command fails f
 
 ## Known limitations
 
-- **Canonical descriptor symbols, raw-USR fallback**: `Scip_SymbolInformation.symbol` is a
-  canonical descriptor chain (`scip-swift swiftpm MyMod . Shape#resize(+1).`) parsed straight from
-  the compiler's USR — never derived from the demangler, which stays display-only. A USR the
-  parser cannot handle (exotic substitutions, parameters, malformed input) falls back to the raw
-  USR as a single escaped Term under the canonical module header; each run prints how many
-  symbols took that fallback. Known carried-forward scheme limitations (frozen with the Phase-1
-  spec):
-  - **Term-family retroactive collisions cannot carry `(+N)`** — the SCIP grammar allows
-    disambiguators only on Method descriptors, so retroactive property/let/case collisions
-    across declaring modules render the same string.
-  - **A getter and a zero-arg method of the same name collapse to one `SymbolInformation`**
-    (they render the identical string); the surviving Kind is the definition last in source
-    order.
-  - **Parameters take the raw-USR fallback** — their canonical form needs enclosing-function
-    container parsing, planned for a later phase.
+- **Symbols**: `Scip_SymbolInformation.symbol` is a canonical descriptor chain
+  (`scip-swift swiftpm MyMod . Shape#resize(+1).`) read from the compiler's USR with a copy of
+  [SwiftDemangle](Sources/SwiftDemangle/README.md), or from the Clang USR of a declaration
+  Objective-C can see. A USR it can't read falls back to the raw USR as one escaped Term, and each
+  run prints how many symbols did.
+  - A member an extension adds to another module's type is in the extension's module, under the
+    type's module: `swiftpm MyMod . Swift/String#shout().`.
+  - Objective-C and C sources aren't indexed. What Swift uses of them is under `swift __C`, the
+    module Swift gives them, whichever module declares it.
+  - SCIP allows disambiguators only on methods, so two extensions of one module that add a property
+    of the same name under different constraints share a symbol.
+  - Overload numbers `(+N)` count the definitions in one index store, in source order. Two stores
+    that compile different files of a module can number its overloads differently.
+  - Accessors have no symbols. A property's enclosing range covers their bodies, so what they call
+    is the property's.
+  - Parameters and everything declared inside a function are `local n`.
 
-- **Outline shape (documentSymbols), accepted v1 behavior** — gated by the `DocumentOutline`
-  suite:
+- **Signatures**: the declaration as written, on one line, without its comments, body or initial value.
+  A variable that leaves its type out gets the one the compiler inferred. What a macro or the
+  compiler synthesizes has only its keyword and name.
+
+- **Outline shape (documentSymbols)**, checked by the `DocumentOutline` suite:
   - **Extension declarations are file-level entries.** An `extension Vec { … }` declaration
     emits a fallback-Term `SymbolInformation` (kind Extension) that cannot nest via its
-    symbol string; its MEMBERS nest under the extended type's path, across modules
-    (SYM-02). The extended type is then a path-only outline node in the extending file.
-  - **Generic type parameters emit definitions under the TypeAlias kind.** The store has no
-    `genericTypeParam` symbol kind, so `Box#T#` renders kind TypeAlias (WR-05) — the
-    type-parameter *descriptor* form (`[T]`) never appears in emitted symbols.
-  - **Swift-Testing documents carry no local-property symbols** — the store emits no `.local`
-    occurrences for test-file declarations on the pinned toolchain, so `enclosing_symbol`
-    coverage in test documents is empty (the invariant holds trivially there).
-  - **`enclosing_symbol` targets render the un-disambiguated overload-group form** — the
-    locals branch assembles the `.childOf` symbol without the overload index, so a local
-    inside `parse(+1)` carries the `parse()` string. The target still resolves inside the
-    same document; adding `(+N)` would change emitted bytes (a `symbolFormatVersion` bump).
-  - **Parameters are file-level raw-USR fallback Terms** (D-06), so they cannot nest under
-    their enclosing function by symbol string; and structs without stored properties gain
-    compiler-synthesized default `init()` definitions in the outline.
+    symbol string; its members nest under the extended type's path. The extended type is then a
+    path-only outline node in the extending file.
+  - **Generic type parameters emit definitions under the TypeAlias kind**, the store's own kind for
+    them.
+  - Structs without stored properties gain compiler-synthesized default `init()` definitions.
 
 - **Occurrence ranges**: IndexStoreDB (like the underlying IndexStore format) only records a
   single anchor point per occurrence — not a start/end range. The end column is the exact
@@ -413,15 +386,10 @@ the common case for a real iOS app repo. If the underlying build command fails f
 - **Relationships**: witness edges (`.overrideOf` → is_reference + is_implementation)
   and type-level clause edges (baseOf/extendedBy harvest → is_implementation only,
   attached to the type's SymbolInformation; retroactive conformances ride the
-  extension document). Accepted v1 limitation — the ObjC superclass fallback
-  (`ObjCSuperclassClauseMap`, D-21): a bounded, counted SwiftSyntax belt for class
-  clauses whose store record carries no `baseOf`; on the pinned toolchain the store
-  records the NSObject clause pairing itself, so the belt fires zero times on the
-  fixtures (unit-proven, counter surfaced in diagnostics). Accepted v1 Term
-  limitations: protocol-extension member USRs (`…PAAE…`/`…Rzl` shapes), extension-decl
-  `s:e:` USRs, and `c:objc` targets render as raw-USR fallback Terms (pinned as-is in
-  `relationship-table.json`; a parser rule would widen the format-version ripple for
-  no REL-01/REL-03 gain).
+  extension document when the type is another module's). The ObjC superclass fallback
+  (`ObjCSuperclassClauseMap`, D-21) is a bounded, counted SwiftSyntax belt for class clauses whose
+  store record carries no `baseOf`; on the pinned toolchain the store records the NSObject clause
+  pairing itself, so the belt fires zero times on the fixtures.
 - **USR stability across toolchain versions is not guaranteed by Apple — golden
   reproducibility is toolchain-pinned.** This project pins the Swift toolchain version it's
   built and tested against (see `.swift-version`); indexing with a different toolchain
@@ -438,6 +406,10 @@ the common case for a real iOS app repo. If the underlying build command fails f
   `ToolchainInfo.pinnedSwiftVersion` + the workflow pin pair (`SWIFT_TOOLCHAIN_PIN`/
   `XCODE_PIN` in `.github/workflows/ci.yml`), and regenerate the goldens intentionally with
   `UPDATE_GOLDENS=1` under the new toolchain.
+- `scip lint` 0.9.0 reports false errors. It checks a document's relationships before it has read
+  every document, in random order, so a relationship to a symbol another document defines can be
+  reported as "couldn't find". Every target this indexer writes is a symbol of some document or an
+  external symbol.
 
 ## Development
 

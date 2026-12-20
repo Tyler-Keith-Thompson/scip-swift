@@ -25,7 +25,7 @@ brew install protobuf swift-protobuf
 Protos/generate.sh
 ```
 
-Toolchain is pinned in `.swift-version` (currently `6.2.4`); USR stability across Swift versions
+Toolchain is pinned in `.swift-version` (currently `6.4.2`); USR stability across Swift versions
 isn't guaranteed, so don't test/build with a different toolchain without a reason.
 
 Tests use **Swift Testing** (`@Suite`/`@Test` with string descriptions), not XCTest —
@@ -33,7 +33,7 @@ Tests use **Swift Testing** (`@Suite`/`@Test` with string descriptions), not XCT
 shells out to a real `swift build` against `Fixtures/MiniSwiftPackage` (no mocks) — it's slower
 than the unit tests, so prefer `--filter` when iterating on a single mapper.
 
-CI (`.github/workflows/ci.yml`) runs `swift build` + `swift test` on `macos-26` (ships Xcode 26 / Swift 6.2 toolchain); this tool is
+CI (`.github/workflows/ci.yml`) runs `swift build` + `swift test` with the pinned toolchain; this tool is
 macOS-only (indexing Apple-platform imports needs Xcode + iOS SDK, and `libIndexStore.dylib` only
 ships on macOS) — don't try to make the build/test pipeline pass on Linux.
 
@@ -67,9 +67,9 @@ for the visual.
 Kept side-effect-free and exhaustively-switched on purpose (compile-time safety net if
 IndexStoreDB adds new enum cases):
 
-- `SCIPSymbolFormatter` — wraps the raw compiler USR as an opaque, escaped SCIP symbol string
-  (no demangling — see README "Known limitations"). `LocalSymbolNumberer` assigns stable
-  per-USR `local <n>` IDs for locally-scoped symbols.
+- `USRSymbolParser` / `USRSymbolMapper` — read a USR into its module, containers and name, and that
+  into the canonical symbol string (see README "Known limitations"). `SCIPSymbolFormatter` writes the
+  raw USR for one they can't read. `LocalSymbolNumberer` assigns stable per-USR `local <n>` IDs.
 - `SymbolKindMapping` — IndexStoreDB `Symbol.Kind`/subKind → `Scip_SymbolInformation.Kind`.
 - `SymbolRoleMapping` — IndexStoreDB `SymbolRole` bits → SCIP `SymbolRole` bits (also maps
   `.declaration` → `ForwardDefinition` and `SymbolProperty.unitTest` → `Test`). Note: real
@@ -79,8 +79,10 @@ IndexStoreDB adds new enum cases):
   (exact for simple identifiers, can drift for compound names like `greet(name:)`).
 - `RelationshipMapping` — IndexStoreDB `SymbolRelation` entries → `Scip_Relationship` messages
   (override relationships only; Swift's IndexStore doesn't populate type-level `.baseOf`/`.extendedBy`).
-- `SignatureMapping` — reconstructs minimal Swift signatures (`func greet(name:)`) from
-  `Symbol.kind`/`name` for `signatureDocumentation`.
+- `SignatureMapping` — the keyword and name of a symbol the source doesn't declare. Every other
+  signature comes from `SourceRefinement/SourceDeclaration.swift`.
+
+`Sources/SwiftDemangle/` is vendored; its README lists our changes to it. Keep them minimal.
 
 ### Conventions worth preserving
 

@@ -6,7 +6,7 @@ enum ToolchainInfo {
   /// design.md — kept in sync with `.swift-version`). Swift's USR format is compiler-version
   /// sensitive, so the mapping in `SCIPSymbolFormatter` is only guaranteed stable against this
   /// version.
-  static let pinnedSwiftVersion = "6.2.4"
+  static let pinnedSwiftVersion = "6.4.2"
 
   /// Locates `libIndexStore.dylib` in the active toolchain (resolved the same way
   /// `IndexStoreDB`'s own test infrastructure does: relative to the `swift` executable's toolchain

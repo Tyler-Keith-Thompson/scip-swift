@@ -47,7 +47,7 @@ Confirmed two ways:
 
 ### L11/L12 · Platform & toolchain
 - macOS-only (needs Xcode + `libIndexStore.dylib` + Apple SDKs) — architectural, documented.
-- `.swift-version` pins `6.2.4`; Apple doesn't guarantee USR stability across versions — documented, process-only mitigation.
+- `.swift-version` pins `6.4.2`; Apple doesn't guarantee USR stability across versions — documented, process-only mitigation.
 
 ---
 

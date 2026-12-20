@@ -10,7 +10,7 @@ scip-swift is macOS-only: indexing Apple-platform imports requires Xcode + the i
 Prerequisites:
 
 - **macOS 14+** (Package.swift pins `platforms: [.macOS(.v14)]`)
-- **Xcode** providing the Swift toolchain — the project pins **Swift 6.2.4** in `.swift-version`. USR stability across Swift versions isn't guaranteed, so don't build or test with a different toolchain without a reason. Verify with `swift --version` after selecting Xcode (`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`).
+- **Xcode** providing the Swift toolchain — the project pins **Swift 6.4.2** in `.swift-version`. USR stability across Swift versions isn't guaranteed, so don't build or test with a different toolchain without a reason. Verify with `swift --version` after selecting Xcode (`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`).
 - No other tools are needed for day-to-day work. `protoc` + `protoc-gen-swift` are only required to regenerate protobuf bindings (see below).
 
 Clone and build:

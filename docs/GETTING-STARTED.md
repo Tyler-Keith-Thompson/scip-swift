@@ -10,7 +10,7 @@ This guide walks you from a clean machine to a validated `.scip` index for a Swi
   iOS SDK.
 - **Xcode** (from the Mac App Store) or Command Line Tools (`xcode-select --install`). Both
   `swift build` and `xcodebuild` backends need it.
-- **Swift toolchain 6.2.4** — the version pinned in [`.swift-version`](../.swift-version). USR
+- **Swift toolchain 6.4.2** — the version pinned in [`.swift-version`](../.swift-version). USR
   stability across toolchain versions isn't guaranteed by Apple; the prebuilt binaries are
   already built against it, so you only need a matching local toolchain if you build from source
   or index your own code with a different compiler.
@@ -131,7 +131,7 @@ a partial index.
 
 ### Wrong toolchain
 
-Building from source or indexing with a Swift toolchain other than the pinned 6.2.4 may work in
+Building from source or indexing with a Swift toolchain other than the pinned 6.4.2 may work in
 practice but is untested and unsupported; switch toolchains before filing USR-related issues.
 
 ## Next steps

@@ -63,7 +63,7 @@ struct SignatureMappingTests {
   @Test("constructor produces 'init'")
   func constructorSignature() {
     let sig = SignatureMapping.signature(for: makeSymbol(kind: .constructor, name: "init()"))
-    #expect(sig?.text == "init init()")
+    #expect(sig?.text == "init()")
   }
 
   @Test("parameter returns nil")

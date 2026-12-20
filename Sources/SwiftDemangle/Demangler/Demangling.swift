@@ -1,0 +1,254 @@
+//
+//  Demanglable.swift
+//  Demangling
+//
+//  Created by spacefrog on 2021/03/28.
+//
+
+import Foundation
+
+protocol Demangling {
+    var isSwiftSymbol: Bool { get }
+    var isThunkSymbol: Bool { get }
+    var isMangledName: Bool { get }
+    var isObjCSymbol: Bool { get }
+    var droppingSwiftManglingPrefix: String { get }
+    
+    func demangleSymbolAsNode() -> Node?
+    func demangleSymbol() -> Node?
+    func demangleOldSymbolAsNode() -> Node?
+    func demangleSymbolAsString(with options: DemangleOptions, nesting: Int) throws -> String
+}
+
+extension String: Demangling, Mangling {}
+extension Substring: Demangling, Mangling {}
+
+extension Demangling where Self: StringProtocol, Self: Mangling {
+    
+    internal var isSwiftSymbol: Bool {
+        if isOldFunctionType(self) {
+            return true
+        } else {
+            return manglingPrefixLength(from: self) != 0
+        }
+    }
+    
+    internal var isMangledName: Bool {
+        manglingPrefixLength(from: self) > 0
+    }
+    
+    internal var isObjCSymbol: Bool {
+        let nameWithoutPrefix = droppingSwiftManglingPrefix
+        return nameWithoutPrefix.hasPrefix("So") || nameWithoutPrefix.hasPrefix("SC")
+    }
+    
+    internal var isThunkSymbol: Bool {
+
+        let name = String(self)
+        if name.isMangledName {
+            let stripped = name.strippingSuffix()
+            let MangledName = stripAsyncContinuation(stripped)
+            // First do a quick check
+            if (MangledName.hasSuffix("TA") ||  // partial application forwarder
+                    MangledName.hasSuffix("Ta") ||  // ObjC partial application forwarder
+                    MangledName.hasSuffix("To") ||  // swift-as-ObjC thunk
+                    MangledName.hasSuffix("TO") ||  // ObjC-as-swift thunk
+                    MangledName.hasSuffix("TR") ||  // reabstraction thunk helper function
+                    MangledName.hasSuffix("Tr") ||  // reabstraction thunk
+                    MangledName.hasSuffix("TW") ||  // protocol witness thunk
+                    MangledName.hasSuffix("fC")) {  // allocating constructor
+                
+                // To avoid false positives, we need to fully demangle the symbol.
+                guard let Nd = MangledName.demangleSymbol(), Nd.getKind() == .Global, Nd.numberOfChildren > 0 else { return false }
+
+                switch Nd.firstChild.kind {
+                case .ObjCAttribute,
+                        .NonObjCAttribute,
+                        .PartialApplyObjCForwarder,
+                        .PartialApplyForwarder,
+                        .ReabstractionThunkHelper,
+                        .ReabstractionThunk,
+                        .ProtocolWitness,
+                        .Allocator:
+                    return true
+                default:
+                    break
+                }
+            }
+            return false
+        }
+        
+        if name.hasPrefix("_T") {
+            // Old mangling.
+            let Remaining = String(name.dropFirst(2))
+            if (Remaining.hasPrefix("To") ||   // swift-as-ObjC thunk
+                    Remaining.hasPrefix("TO") ||   // ObjC-as-swift thunk
+                    Remaining.hasPrefix("PA_") ||  // partial application forwarder
+                    Remaining.hasPrefix("PAo_")) { // ObjC partial application forwarder
+                return true
+            }
+        }
+        return false
+    }
+    
+    internal var droppingSwiftManglingPrefix: String {
+        String(self.dropFirst(manglingPrefixLength(from: self)))
+    }
+    
+    internal func strippingSuffix() -> String {
+        var name = String(self)
+        guard name.isNotEmpty else { return name }
+        if name.last?.isNumber ?? false {
+            if let dotPos = name.range(of: ".") {
+                name = String(name[name.startIndex..<dotPos.lowerBound])
+            }
+        }
+        return name
+    }
+
+    internal func stripAsyncContinuation(_ name: String) -> String {
+        guard name.hasSuffix("_") else {
+            return name
+        }
+
+        var stripped: [Character] = name.dropLast()
+
+        while stripped.isNotEmpty, let last = stripped.last, last.isNumber {
+            stripped = stripped.dropLast()
+        }
+
+        let strippedStr = String(stripped)
+        if strippedStr.hasSuffix("TQ") || strippedStr.hasSuffix("TY") {
+            return String(stripped.dropLast(2))
+        }
+
+        return name
+    }
+
+    internal func demangleSymbolAsNode() -> Node? {
+        let root = isMangledName ? demangleSymbol() : demangleOldSymbolAsNode()
+        // The demanglers reject deep trees through `Node.height`. This walk is the backstop
+        // for a height that was not kept up to date.
+        if let root, root.isDeeper(than: Node.maxDepth) {
+            root.dismantle()
+            return nil
+        }
+        return root
+    }
+    
+    internal func demangleSymbol() -> Node? {
+        let mangler = Demangler(String(self))
+        return mangler.demangleSymbol()
+    }
+    
+    internal func demangleOldSymbolAsNode() -> Node? {
+        let mangler = OldDemangler(String(self))
+        return mangler.demangleTopLevel()
+    }
+    
+    internal func demangleSymbolAsString(with options: DemangleOptions) throws -> String {
+        try demangleSymbolAsString(with: options, nesting: 0)
+    }
+    
+    /// - Parameter nesting: how many symbols deep this one sits inside a symbol being printed.
+    internal func demangleSymbolAsString(with options: DemangleOptions, nesting: Int) throws -> String {
+        let root = demangleSymbolAsNode()
+        var name = options.isClassify ? self.classified(root) : ""
+        if let root = root {
+            var printer = NodePrinter(options: options, nesting: nesting)
+            if let nodeToString = try printer.printRoot(root).emptyToNil() {
+                name += nodeToString
+            } else {
+                name = String(self)
+            }
+        } else {
+            name += String(self)
+        }
+        return name
+    }
+    
+    private func classified(_ node: Node?) -> String {
+        var Classifications = ""
+        if !self.isSwiftSymbol {
+            Classifications.append("N")
+        }
+        if self.isThunkSymbol {
+            if Classifications.isNotEmpty {
+                Classifications.append(",")
+            }
+            Classifications.append("T:")
+            Classifications += self.thunkTarget()
+        } else {
+            assert(self.thunkTarget().isEmpty)
+        }
+        if (node != nil && !self.hasSwiftCallingConvention()) {
+            if Classifications.isNotEmpty {
+                Classifications += ","
+            }
+            Classifications += "C"
+        }
+        if Classifications.isNotEmpty {
+            return "{" + Classifications + "} "
+        } else {
+            return ""
+        }
+    }
+    
+    private func thunkTarget() -> String {
+        var MangledName = String(self)
+        if !MangledName.isThunkSymbol {
+            return ""
+        }
+        
+        if MangledName.isMangledName {
+            // If the symbol has a suffix we cannot derive the target.
+            if MangledName.strippingSuffix() != MangledName {
+                return ""
+            }
+
+            MangledName = stripAsyncContinuation(MangledName)
+
+            // The targets of those thunks not derivable from the mangling.
+            if (MangledName.hasSuffix("TR") ||
+                    MangledName.hasSuffix("Tr") ||
+                    MangledName.hasSuffix("TW") ) {
+                return ""
+            }
+            
+            if MangledName.hasSuffix("fC") {
+                var target = MangledName
+                target.removeLast()
+                target.append("c")
+                return target
+            }
+            
+            return String(MangledName.dropLast(2))
+        }
+        // Old mangling.
+        assert(MangledName.hasPrefix("_T"))
+        let Remaining = String(MangledName.dropFirst(2))
+        if Remaining.hasPrefix("PA_") {
+            return String(Remaining.dropFirst(3))
+        }
+        if Remaining.hasPrefix("PAo_") {
+            return String(Remaining.dropFirst(4))
+        }
+        assert(Remaining.hasPrefix("To") || Remaining.hasPrefix("TO"))
+        return "_T" + String(Remaining.dropFirst(2))
+    }
+    
+    func hasSwiftCallingConvention() -> Bool {
+        guard let Global = self.demangleSymbolAsNode(), Global.kind == .Global, Global.numberOfChildren > 0 else { return false }
+
+        let TopLevel = Global.firstChild
+        switch TopLevel.kind {
+        // Functions, which don't have the swift calling conventions:
+        case .TypeMetadataAccessFunction, .ValueWitness, .ProtocolWitnessTableAccessor, .GenericProtocolWitnessTableInstantiationFunction, .LazyProtocolWitnessTableAccessor, .AssociatedTypeMetadataAccessor, .AssociatedTypeWitnessTableAccessor, .BaseWitnessTableAccessor, .ObjCAttribute:
+            return false
+        default:
+            break
+        }
+        return true
+    }
+    
+}

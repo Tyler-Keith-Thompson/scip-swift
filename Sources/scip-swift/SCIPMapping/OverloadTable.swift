@@ -71,6 +71,9 @@ final class OverloadTable {
         if $0.relativePath != $1.relativePath { return $0.relativePath < $1.relativePath }
         if $0.line != $1.line { return $0.line < $1.line }
         return $0.utf8Column < $1.utf8Column
+      }.reduce(into: [Member]()) { unique, member in
+        // A file compiled for two architectures or targets defines each of its symbols twice.
+        if !unique.contains(where: { $0.usr == member.usr }) { unique.append(member) }
       }
       for (index, member) in ordered.enumerated() {
         indicesByUSR[member.usr] = index

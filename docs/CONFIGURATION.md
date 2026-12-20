@@ -38,7 +38,7 @@ Notes on `index-many` behavior:
 
 ## Environment and toolchain requirements
 
-- **Swift toolchain**: pinned to `6.2.4` in `.swift-version`. Swift USR format is compiler-version sensitive, so the symbol mapping is only guaranteed stable against this version. The version is also reported in `scip-swift --version` output.
+- **Swift toolchain**: pinned to `6.4.2` in `.swift-version`. Swift USR format is compiler-version sensitive, so the symbol mapping is only guaranteed stable against this version. The version is also reported in `scip-swift --version` output.
 - **Xcode / xcode-select**: the active developer directory must be set (`xcode-select`). The tool locates the Swift toolchain via `xcrun --find swift` — on macOS, `/usr/bin/swift` is an `xcrun`-managed trampoline, so a plain `PATH` lookup resolves to the wrong toolchain root. Use `xcode-select -s <path>` (or the `DEVELOPER_DIR` mechanism it controls) to select the active toolchain.
 - **libIndexStore.dylib**: loaded from `<toolchain>/usr/lib/libIndexStore.dylib`, derived from the `xcrun --find swift` result. This library only ships on macOS, so scip-swift is macOS-only.
 - **macOS-only**: indexing Apple-platform imports needs Xcode + iOS SDK; the build/test pipeline is not supported on Linux.
@@ -71,7 +71,7 @@ Source: `Sources/scip-swift/Caching/IndexManifest.swift`. The manifest holds fou
 
 | Field | Meaning |
 | --- | --- |
-| `toolchainVersion` | Swift compiler version (USR format is compiler-version sensitive). Currently `6.2.4`. |
+| `toolchainVersion` | Swift compiler version (USR format is compiler-version sensitive). Currently `6.4.2`. |
 | `converterVersion` | scip-swift version (mapping logic changes between releases). |
 | `indexstoreDbRevision` | indexstore-db git revision the converter was built against. Currently `c993f4fb`. |
 | `buildToolName` | `swiftpm` or `xcodebuild` — the two backends produce different index data. |

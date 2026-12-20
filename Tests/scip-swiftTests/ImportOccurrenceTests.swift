@@ -34,6 +34,7 @@ struct ImportOccurrenceTests {
     let anchor = try Self.moduleNameAnchor(line: Int(line), in: ext, module: "SchemeFixture")
 
     let lineOccurrences = index.occurrences(in: ext.relativePath, atLine: line)
+      .filter { $0.singleLineRange.startCharacter == anchor.start }
     let observed = lineOccurrences.map { "(\($0.symbol), roles \($0.symbolRoles))" }
     #expect(
       lineOccurrences.count == 1,
@@ -139,14 +140,12 @@ struct ImportOccurrenceTests {
     #expect(map.isTestTargetDocument(relativePath: "Tests/cliTests/X.swift"))
   }
 
-  @Test("tracer: the module symbol is registered in externalSymbols with the module name")
-  func tracerModuleSymbolRegisteredExternally() throws {
+  @Test("tracer: a module of the repository is defined by its files, so it is not an external symbol")
+  func ownModuleIsNotExternal() throws {
     let index = try Self.sharedIndex()
 
     let moduleSymbol = "scip-swift swiftpm SchemeFixture . SchemeFixture/"
-    let registered = index.externalSymbols.first { $0.symbol == moduleSymbol }
-    #expect(registered != nil, "module symbol must be registered for lint (missingSymbolForOccurrenceError)")
-    #expect(registered?.displayName == "SchemeFixture")
+    #expect(!index.externalSymbols.contains { $0.symbol == moduleSymbol })
   }
 
   // MARK: - Task 3: corpus breadth, negatives, symbol-form parity
@@ -191,6 +190,7 @@ struct ImportOccurrenceTests {
       // duplication (the dedup key must not hold two occurrences per import).
       let coexisting = lineOccurrences.filter {
         $0.symbolRoles & Int32(Scip_SymbolRole.import.rawValue) == 0
+          && $0.singleLineRange.startCharacter == anchor.start
       }
       #expect(
         coexisting.isEmpty,
@@ -207,7 +207,6 @@ struct ImportOccurrenceTests {
     // in external_symbols must still be registered AND named. (Non-module externals may
     // stay opaque under --no-demangle — pre-existing behavior, out of scope here.)
     let expectations: [(symbol: String, displayName: String)] = [
-      ("scip-swift swiftpm SchemeFixture . SchemeFixture/", "SchemeFixture"),
       ("scip-swift swift Foundation \(Self.pin) Foundation/", "Foundation"),
       ("scip-swift swift Testing \(Self.pin) Testing/", "Testing"),
     ]

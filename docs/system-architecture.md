@@ -177,7 +177,7 @@ populate Scip_Index.external_symbols with:
 ### Swift Version Pinning
 
 - `Package.swift` specifies `swift-tools-version 6.2`
-- `.swift-version` pins the toolchain to `6.2.4`
+- `.swift-version` pins the toolchain to `6.4.2`
 - USR format is not guaranteed stable across Swift versions by Apple
 - Indexing with a different toolchain version is not tested or supported
 
@@ -212,11 +212,11 @@ public class Greeter {
   - Occurrence: "Greeter" at line 1, col 14
     - Kind: class → `.class`
     - Role: definition → `Definition` bit
-    - Symbol: USR kept opaque → `scip-swift swift <module> . <usr>.` (raw USR as a single descriptor term)
+    - Symbol: the USR, demangled → `scip-swift swiftpm <module> . Greeter#`
   - Occurrence: "greet" at line 2, col 15
     - Kind: function → `.method`
     - Role: definition → `Definition` bit
-    - Symbol: USR kept opaque → `scip-swift swift <module> . <usr>.`
+    - Symbol: the USR, demangled → `scip-swift swiftpm <module> . Greeter#greet().`
   - Occurrence: reference to `String` at line 2 (return type)
     - Kind: struct → `.struct`
     - Role: reference → `ReadAccess` bit

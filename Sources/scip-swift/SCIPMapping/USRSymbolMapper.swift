@@ -27,80 +27,41 @@ enum DeclKind {
   case macro
 }
 
-/// Requirement: SYM-03 — maps a parsed USR plus the IndexStoreDB `Symbol` (kind/subKind and
-/// short name) onto the canonical scip-swift symbol string via `CanonicalSymbolFormatter`.
+/// Maps a parsed USR and the IndexStoreDB `Symbol` it came from onto the canonical symbol string.
 ///
-/// The declaration kind comes from the IndexStoreDB kind/subKind (never from the mangling's
-/// type abbreviations), the identity (module, containers, name) comes from the USR, and the
-/// module header is derived from the USR's owning module — `swiftpm` with version "." for
-/// target modules, `swift` with the pinned toolchain version for system modules — never from
-/// `location.moduleName`, which reports the declaring module for retroactive extension
-/// members (SYM-02).
-///
-/// Fail-soft per D-06: when the parser cannot handle a USR (or the store kind has no canonical
-/// family), the caller emits the raw USR as a single Term descriptor under the canonical module
-/// header and records it in `SymbolMappingDiagnostics` — indexing never fails or drops a symbol.
+/// The kind comes from the index store, and the module, containers and name from the USR. For a
+/// USR that can't be read, or a kind with no descriptor, the caller writes the raw USR instead
+/// and records it in `SymbolMappingDiagnostics`.
 enum USRSymbolMapper {
-  /// Maps one symbol to its canonical string, or nil when the USR/kind combination must take
-  /// the D-06 raw-USR fallback.
   static func canonicalSymbolString(
     parsed: USRSymbolParser.ParsedUSR,
     symbol: Symbol,
-    isSystemLocation: Bool,
+    isSystemModule: Bool,
     toolchainVersion: String,
     overloadIndex: Int = 0
   ) -> String? {
     guard let identity = resolvedIdentity(parsed: parsed, symbol: symbol) else { return nil }
-
-    let input = CanonicalSymbolFormatter.SymbolInput(
-      module: parsed.module,
-      isSystemModule: parsed.isSystemModule || isSystemLocation,
-      swiftToolchainVersion: toolchainVersion,
-      containerPath: parsed.containers,
-      name: identity.name,
-      kind: identity.kind,
-      overloadIndex: overloadIndex
-    )
-    return CanonicalSymbolFormatter.symbol(input)
+    return CanonicalSymbolFormatter.symbol(
+      CanonicalSymbolFormatter.SymbolInput(
+        module: parsed.module,
+        isSystemModule: isSystemModule,
+        swiftToolchainVersion: toolchainVersion,
+        containerPath: parsed.containers,
+        name: identity.name,
+        kind: identity.kind,
+        overloadIndex: overloadIndex
+      ))
   }
 
-  /// The resolved declaration name and kind for one parsed USR — the identity the canonical
-  /// string is assembled from. Exposed (02-03) so the parity symbol table records the exact
-  /// `name`/`kind` the mapper used, never a re-derivation.
-  ///
-  /// Operators (assumption A4): the mangling stores the operator's mangled letters, not its
-  /// source spelling. Operator-ness is the `oi` mangling marker on the parsed USR plus the
-  /// store name's shape (a non-simple-identifier spelling); "+" — inside the identifier
-  /// charset — is caught by the marker alone. The spelling is the store name up to its
-  /// argument list; escaping stays the formatter's job. A marker without a usable spelling
-  /// falls back rather than emitting the mangled letters as a name.
+  /// The declaration name and kind the canonical string is assembled from.
   static func resolvedIdentity(
     parsed: USRSymbolParser.ParsedUSR, symbol: Symbol
   ) -> (name: String, kind: DeclKind)? {
-    guard var kind = declKind(for: symbol), var name = sourceName(parsed: parsed, symbol: symbol)
+    guard let kind = declKind(for: symbol), let name = sourceName(parsed: parsed, symbol: symbol)
     else { return nil }
-
-    if kind == .func || kind == .method, parsed.isOperator {
-      guard let spelling = operatorSpelling(fromStoreName: symbol.name) else { return nil }
-      kind = .operator
-      name = spelling
-    } else if kind == .func || kind == .method,
-      let spelling = operatorSpelling(fromStoreName: symbol.name),
-      spelling.contains { !CanonicalSymbolFormatter.isIdentifierCharacter($0) }
-    {
-      kind = .operator
-      name = spelling
-    }
+    if parsed.isTypeParameter { return (name, .typeParameter) }
+    if parsed.isOperator, kind == .func || kind == .method { return (name, .operator) }
     return (name, kind)
-  }
-
-  /// The operator spelling from an IndexStoreDB short name ("==(_:_:)" -> "==", "+(A:B:)" ->
-  /// "+"), or nil when there is nothing before the argument list. Note "+" is itself inside
-  /// the simple-identifier set — the `oi` mangling marker on the parsed USR is what marks the
-  /// entity as an operator; the shape check only supplements it.
-  static func operatorSpelling(fromStoreName storeName: String) -> String? {
-    let spelling = storeName.firstIndex(of: "(").map { String(storeName[..<$0]) } ?? storeName
-    return spelling.isEmpty ? nil : spelling
   }
 
   /// The frozen kind families for store kinds the scheme defines; store kinds with no family
@@ -135,10 +96,8 @@ enum USRSymbolMapper {
     case .typealias:
       return .typeAlias
     case .extension:
-      // An extension declaration rides the extended type's own USR; it renders as the
-      // extended type (a Type descriptor), matching SYM-02's "as if declared inside the
-      // type body" rule.
-      return .struct
+      // Its USR names one of its members, not the extension.
+      return nil
     case .function:
       return .func
     case .instanceMethod, .classMethod, .staticMethod:
@@ -159,31 +118,35 @@ enum USRSymbolMapper {
       return .enumCase
     case .macro:
       return .macro
-    case .unknown, .using, .commentTag, .namespace, .namespaceAlias, .union, .parameter,
-      .concept:
+    case .union:
+      return .struct
+    case .unknown, .using, .commentTag, .namespace, .namespaceAlias, .parameter, .concept:
       return nil
     }
   }
 
-  /// The source name the canonical descriptor carries. The USR's own word is authoritative for
-  /// ordinary declarations; kinds whose source name the USR does not spell (constructors,
-  /// destructors) use the Swift-native spelling, and setters carry the synthesized `name=`
-  /// form (assumption A5).
+  /// The name the canonical descriptor carries: the USR's, or the index store's up to its argument
+  /// labels where the USR spells another (`show(_:animated:)` for the selector `show:animated:`).
+  /// A setter's is `name=`.
   static func sourceName(parsed: USRSymbolParser.ParsedUSR, symbol: Symbol) -> String? {
     switch symbol.kind {
-    case .constructor:
-      return "init"
-    case .destructor:
-      return "deinit"
-    default:
-      break
+    case .constructor: return "init"
+    case .destructor: return "deinit"
+    default: break
     }
+    let storeName = symbol.name.split(separator: ":", maxSplits: 1).last.flatMap { last in
+      symbol.name.hasPrefix("getter:") || symbol.name.hasPrefix("setter:")
+        ? last : Substring(symbol.name)
+    }
+    guard let name = parsed.name ?? storeName.map({ String($0.prefix { $0 != "(" }) }),
+      !name.isEmpty
+    else { return nil }
     switch symbol.subKind {
     case .accessorSetter, .swiftAccessorWillSet, .swiftAccessorDidSet,
       .swiftAccessorMutableAddressor:
-      return parsed.name.isEmpty ? nil : "\(parsed.name)="
+      return "\(name)="
     default:
-      return parsed.name
+      return name
     }
   }
 }

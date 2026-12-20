@@ -9,7 +9,7 @@ repository's IndexStoreDB compiler index into a SCIP protobuf index.
 - **macOS** — this tool is macOS-only. Building and indexing Apple-platform code requires
   Xcode and the iOS SDK, and `libIndexStore.dylib` only ships on macOS. Do not try to make
   the build or tests pass on Linux.
-- **Xcode** with the Swift toolchain pinned in `.swift-version` (currently `6.2.4`). USR
+- **Xcode** with the Swift toolchain pinned in `.swift-version` (currently `6.4.2`). USR
   stability across Swift versions is not guaranteed — build and test with the pinned
   toolchain unless you have a specific reason not to.
 - **Homebrew packages for protobuf regeneration only** (not needed for normal development):
@@ -20,7 +20,7 @@ repository's IndexStoreDB compiler index into a SCIP protobuf index.
 1. Clone the repo:
 
    ```bash
-   git clone https://github.com/jarvis-intelligence/scip-swift.git
+   git clone https://github.com/Tyler-Keith-Thompson/scip-swift.git
    cd scip-swift
    ```
 

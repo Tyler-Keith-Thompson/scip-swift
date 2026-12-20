@@ -9,7 +9,7 @@ Tests use **Swift Testing** (the `Testing` module with `@Suite` / `@Test`), not 
 
 Before running any test:
 
-1. Use the toolchain pinned in `.swift-version` (`6.2.4`). USR stability across Swift versions is not guaranteed, so building/testing with a different toolchain may produce different symbols.
+1. Use the toolchain pinned in `.swift-version` (`6.4.2`). USR stability across Swift versions is not guaranteed, so building/testing with a different toolchain may produce different symbols.
 2. macOS only — indexing Apple-platform imports requires Xcode and the iOS SDK, and `libIndexStore.dylib` only ships on macOS.
 3. Run `swift build` once, or just run `swift test` (it builds first).
 

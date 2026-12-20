@@ -1,21 +1,6 @@
 [
   {
     "containers" : [
-      {
-        "kind" : "struct",
-        "name" : "String"
-      }
-    ],
-    "expectedSymbol" : "scip-swift swift Swift 6.2.4 String#schemeShout().",
-    "isSystem" : true,
-    "kind" : "method",
-    "module" : "Swift",
-    "name" : "schemeShout",
-    "overloadIndex" : 0,
-    "swiftToolchainVersion" : "6.2.4"
-  },
-  {
-    "containers" : [
 
     ],
     "expectedSymbol" : "scip-swift swiftpm SchemeFixture . Box#",
@@ -33,9 +18,9 @@
         "name" : "Box"
       }
     ],
-    "expectedSymbol" : "scip-swift swiftpm SchemeFixture . Box#T#",
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixture . Box#[T]",
     "isSystem" : false,
-    "kind" : "typeAlias",
+    "kind" : "typeParameter",
     "module" : "SchemeFixture",
     "name" : "T",
     "overloadIndex" : 0,
@@ -83,21 +68,6 @@
     "kind" : "property",
     "module" : "SchemeFixture",
     "name" : "content",
-    "overloadIndex" : 0,
-    "swiftToolchainVersion" : ""
-  },
-  {
-    "containers" : [
-      {
-        "kind" : "struct",
-        "name" : "Box"
-      }
-    ],
-    "expectedSymbol" : "scip-swift swiftpm SchemeFixture . Box#describe().",
-    "isSystem" : false,
-    "kind" : "method",
-    "module" : "SchemeFixture",
-    "name" : "describe",
     "overloadIndex" : 0,
     "swiftToolchainVersion" : ""
   },
@@ -1134,11 +1104,11 @@
         "name" : "Vec"
       }
     ],
-    "expectedSymbol" : "scip-swift swiftpm SchemeFixture . Vec#manhattanLength().",
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixture . Vec#subscript().",
     "isSystem" : false,
-    "kind" : "getter",
+    "kind" : "subscript",
     "module" : "SchemeFixture",
-    "name" : "manhattanLength",
+    "name" : "subscript",
     "overloadIndex" : 0,
     "swiftToolchainVersion" : ""
   },
@@ -1149,12 +1119,12 @@
         "name" : "Vec"
       }
     ],
-    "expectedSymbol" : "scip-swift swiftpm SchemeFixture . Vec#manhattanLength.",
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixture . Vec#subscript(+1).",
     "isSystem" : false,
-    "kind" : "property",
+    "kind" : "getter",
     "module" : "SchemeFixture",
-    "name" : "manhattanLength",
-    "overloadIndex" : 0,
+    "name" : "subscript",
+    "overloadIndex" : 1,
     "swiftToolchainVersion" : ""
   },
   {
@@ -1271,7 +1241,7 @@
     ],
     "expectedSymbol" : "scip-swift swiftpm SchemeFixture . `名前を付ける`().",
     "isSystem" : false,
-    "kind" : "operator",
+    "kind" : "func",
     "module" : "SchemeFixture",
     "name" : "名前を付ける",
     "overloadIndex" : 0,
@@ -1371,6 +1341,247 @@
     "module" : "SchemeFixture",
     "name" : "parse",
     "overloadIndex" : 1,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+      {
+        "kind" : "module",
+        "name" : "SchemeFixture"
+      },
+      {
+        "kind" : "struct",
+        "name" : "Box"
+      }
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureExt . SchemeFixture\/Box#describe().",
+    "isSystem" : false,
+    "kind" : "method",
+    "module" : "SchemeFixtureExt",
+    "name" : "describe",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+      {
+        "kind" : "module",
+        "name" : "SchemeFixture"
+      },
+      {
+        "kind" : "struct",
+        "name" : "Vec"
+      }
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureExt . SchemeFixture\/Vec#manhattanLength().",
+    "isSystem" : false,
+    "kind" : "getter",
+    "module" : "SchemeFixtureExt",
+    "name" : "manhattanLength",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+      {
+        "kind" : "module",
+        "name" : "SchemeFixture"
+      },
+      {
+        "kind" : "struct",
+        "name" : "Vec"
+      }
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureExt . SchemeFixture\/Vec#manhattanLength.",
+    "isSystem" : false,
+    "kind" : "property",
+    "module" : "SchemeFixtureExt",
+    "name" : "manhattanLength",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+      {
+        "kind" : "module",
+        "name" : "Swift"
+      },
+      {
+        "kind" : "struct",
+        "name" : "String"
+      }
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureExt . Swift\/String#schemeShout().",
+    "isSystem" : false,
+    "kind" : "method",
+    "module" : "SchemeFixtureExt",
+    "name" : "schemeShout",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureTests . $s18SchemeFixtureTestsAA5SuitefMp_17testContentRecordfMu_().",
+    "isSystem" : false,
+    "kind" : "getter",
+    "module" : "SchemeFixtureTests",
+    "name" : "$s18SchemeFixtureTestsAA5SuitefMp_17testContentRecordfMu_",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureTests . $s18SchemeFixtureTestsAA5SuitefMp_17testContentRecordfMu_.",
+    "isSystem" : false,
+    "kind" : "variable",
+    "module" : "SchemeFixtureTests",
+    "name" : "$s18SchemeFixtureTestsAA5SuitefMp_17testContentRecordfMu_",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureTests . $s18SchemeFixtureTestsAA5SuitefMp_9generatorfMu_().",
+    "isSystem" : false,
+    "kind" : "func",
+    "module" : "SchemeFixtureTests",
+    "name" : "$s18SchemeFixtureTestsAA5SuitefMp_9generatorfMu_",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureTests . SchemeFixtureTests#",
+    "isSystem" : false,
+    "kind" : "struct",
+    "module" : "SchemeFixtureTests",
+    "name" : "SchemeFixtureTests",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+      {
+        "kind" : "struct",
+        "name" : "SchemeFixtureTests"
+      }
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureTests . SchemeFixtureTests#$s18SchemeFixtureTestsAAV18exerciseCategories4TestfMp_16b98945a684f99f28fMu_().",
+    "isSystem" : false,
+    "kind" : "method",
+    "module" : "SchemeFixtureTests",
+    "name" : "$s18SchemeFixtureTestsAAV18exerciseCategories4TestfMp_16b98945a684f99f28fMu_",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+      {
+        "kind" : "struct",
+        "name" : "SchemeFixtureTests"
+      }
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureTests . SchemeFixtureTests#$s18SchemeFixtureTestsAAV18exerciseCategories4TestfMp_25generatorb98945a684f99f28fMu_().",
+    "isSystem" : false,
+    "kind" : "method",
+    "module" : "SchemeFixtureTests",
+    "name" : "$s18SchemeFixtureTestsAAV18exerciseCategories4TestfMp_25generatorb98945a684f99f28fMu_",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+      {
+        "kind" : "struct",
+        "name" : "SchemeFixtureTests"
+      }
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureTests . SchemeFixtureTests#$s18SchemeFixtureTestsAAV18exerciseCategories4TestfMp_33testContentRecordb98945a684f99f28fMu_().",
+    "isSystem" : false,
+    "kind" : "getter",
+    "module" : "SchemeFixtureTests",
+    "name" : "$s18SchemeFixtureTestsAAV18exerciseCategories4TestfMp_33testContentRecordb98945a684f99f28fMu_",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+      {
+        "kind" : "struct",
+        "name" : "SchemeFixtureTests"
+      }
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureTests . SchemeFixtureTests#$s18SchemeFixtureTestsAAV18exerciseCategories4TestfMp_33testContentRecordb98945a684f99f28fMu_.",
+    "isSystem" : false,
+    "kind" : "property",
+    "module" : "SchemeFixtureTests",
+    "name" : "$s18SchemeFixtureTestsAAV18exerciseCategories4TestfMp_33testContentRecordb98945a684f99f28fMu_",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+      {
+        "kind" : "struct",
+        "name" : "SchemeFixtureTests"
+      }
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureTests . SchemeFixtureTests#`$s18SchemeFixtureTestsAAV18exerciseCategories4TestfMp_33testContentRecordb98945a684f99f28fMu_=`().",
+    "isSystem" : false,
+    "kind" : "setter",
+    "module" : "SchemeFixtureTests",
+    "name" : "$s18SchemeFixtureTestsAAV18exerciseCategories4TestfMp_33testContentRecordb98945a684f99f28fMu_=",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+      {
+        "kind" : "struct",
+        "name" : "SchemeFixtureTests"
+      }
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureTests . SchemeFixtureTests#exerciseCategories().",
+    "isSystem" : false,
+    "kind" : "method",
+    "module" : "SchemeFixtureTests",
+    "name" : "exerciseCategories",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+      {
+        "kind" : "struct",
+        "name" : "SchemeFixtureTests"
+      }
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureTests . SchemeFixtureTests#init().",
+    "isSystem" : false,
+    "kind" : "constructor",
+    "module" : "SchemeFixtureTests",
+    "name" : "init",
+    "overloadIndex" : 0,
+    "swiftToolchainVersion" : ""
+  },
+  {
+    "containers" : [
+
+    ],
+    "expectedSymbol" : "scip-swift swiftpm SchemeFixtureTests . `$s18SchemeFixtureTestsAA5SuitefMp_17testContentRecordfMu_=`().",
+    "isSystem" : false,
+    "kind" : "setter",
+    "module" : "SchemeFixtureTests",
+    "name" : "$s18SchemeFixtureTestsAA5SuitefMp_17testContentRecordfMu_=",
+    "overloadIndex" : 0,
     "swiftToolchainVersion" : ""
   }
 ]

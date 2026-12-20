@@ -1,4 +1,7 @@
   import SchemeFixture
+//^ definition scip-swift swiftpm SchemeFixtureExt . SchemeFixtureExt/
+//  kind Module
+//  display_name SchemeFixtureExt
 //       ^^^^^^^^^^^^^ reference scip-swift swiftpm SchemeFixture . SchemeFixture/
   
   // Cross-module extensions (FBQ-02): members attribute to the extended type's OWNING module
@@ -13,15 +16,17 @@
 //              display_name Box
 //              signature_documentation
 //              > extension Box
+//  ⌄ enclosing_range_start scip-swift swiftpm SchemeFixtureExt . SchemeFixture/Box#describe().
     public func describe() -> String {
-//              ^^^^^^^^ definition scip-swift swiftpm SchemeFixture . Box#describe().
+//              ^^^^^^^^ definition scip-swift swiftpm SchemeFixtureExt . SchemeFixture/Box#describe().
 //                       kind Method
 //                       display_name (extension in SchemeFixtureExt):SchemeFixture.Box.describe() -> Swift.String
 //                       signature_documentation
-//                       > func describe()
-//                            ^^^^^^ reference scip-swift swift Swift 6.2.4 String#
+//                       > public func describe() -> String
+//                            ^^^^^^ reference scip-swift swift Swift 6.4.2 String#
       "box"
     }
+//  ⌃ enclosing_range_end scip-swift swiftpm SchemeFixtureExt . SchemeFixture/Box#describe().
   }
   
   extension Vec {
@@ -31,46 +36,43 @@
 //              display_name Vec
 //              signature_documentation
 //              > extension Vec
+//  ⌄ enclosing_range_start scip-swift swiftpm SchemeFixtureExt . SchemeFixture/Vec#manhattanLength.
     public var manhattanLength: Int {
-//             ^^^^^^^^^^^^^^^ definition scip-swift swiftpm SchemeFixture . Vec#manhattanLength.
+//             ^^^^^^^^^^^^^^^ definition scip-swift swiftpm SchemeFixtureExt . SchemeFixture/Vec#manhattanLength.
 //                             kind Property
 //                             display_name (extension in SchemeFixtureExt):SchemeFixture.Vec.manhattanLength : Swift.Int
 //                             signature_documentation
-//                             > var manhattanLength
-//                              ^^^ reference scip-swift swift Swift 6.2.4 Int#
-//                                  ^ definition scip-swift swiftpm SchemeFixture . Vec#manhattanLength().
-//                                    kind Getter
-//                                    display_name (extension in SchemeFixtureExt):SchemeFixture.Vec.manhattanLength.getter : Swift.Int
-//                                    signature_documentation
-//                                    > func getter:manhattanLength
+//                             > public var manhattanLength: Int
+//                              ^^^ reference scip-swift swift Swift 6.4.2 Int#
       abs(x) + abs(y)
-//    ^^^ reference scip-swift swift Swift 6.2.4 abs().
-//        ^ reference scip-swift swiftpm SchemeFixture . Vec#x().
+//    ^^^ reference scip-swift swift Swift 6.4.2 abs().
 //        ^ reference scip-swift swiftpm SchemeFixture . Vec#x.
-//           ^ reference scip-swift swift Swift 6.2.4 Int#+().
-//             ^^^ reference scip-swift swift Swift 6.2.4 abs().
-//                 ^ reference scip-swift swiftpm SchemeFixture . Vec#y().
+//           ^ reference scip-swift swift Swift 6.4.2 Int#+().
+//             ^^^ reference scip-swift swift Swift 6.4.2 abs().
 //                 ^ reference scip-swift swiftpm SchemeFixture . Vec#y.
     }
+//  ⌃ enclosing_range_end scip-swift swiftpm SchemeFixtureExt . SchemeFixture/Vec#manhattanLength.
   }
   
   extension String {
-//          ^^^^^^ reference scip-swift swift Swift 6.2.4 String#
+//          ^^^^^^ reference scip-swift swift Swift 6.4.2 String#
 //          ^^^^^^ definition scip-swift swiftpm SchemeFixtureExt . `s:e:s:SS16SchemeFixtureExtE11schemeShoutSSyF`.
 //                 kind Extension
 //                 display_name String
 //                 signature_documentation
 //                 > extension String
+//  ⌄ enclosing_range_start scip-swift swiftpm SchemeFixtureExt . Swift/String#schemeShout().
     public func schemeShout() -> String {
-//              ^^^^^^^^^^^ definition scip-swift swift Swift 6.2.4 String#schemeShout().
+//              ^^^^^^^^^^^ definition scip-swift swiftpm SchemeFixtureExt . Swift/String#schemeShout().
 //                          kind Method
 //                          display_name (extension in SchemeFixtureExt):Swift.String.schemeShout() -> Swift.String
 //                          signature_documentation
-//                          > func schemeShout()
-//                               ^^^^^^ reference scip-swift swift Swift 6.2.4 String#
+//                          > public func schemeShout() -> String
+//                               ^^^^^^ reference scip-swift swift Swift 6.4.2 String#
       uppercased() + "!"
-//    ^^^^^^^^^^ reference scip-swift swift Swift 6.2.4 String#uppercased().
-//                 ^ reference scip-swift swift Swift 6.2.4 String#+().
+//    ^^^^^^^^^^ reference scip-swift swift Swift 6.4.2 String#uppercased().
+//                 ^ reference scip-swift swift Swift 6.4.2 String#+().
     }
+//  ⌃ enclosing_range_end scip-swift swiftpm SchemeFixtureExt . Swift/String#schemeShout().
   }
   

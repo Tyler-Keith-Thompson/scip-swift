@@ -269,23 +269,15 @@ struct IncrementalIntegrationTests {
     #expect(index1.documents.count == index2.documents.count)
 
     // Cache hits skip makeDocument (D2), so the served document carries the exact ranges the
-    // refiner computed on run 1 — getter:名前 end must still be the exact 10, not 17 (RANGE-01
-    // through the cache path; USR mangles 名前 as 006ldrIFb).
+    // refiner computed on run 1.
     let document2 = try #require(
       index2.documents.first { $0.relativePath == "Sources/UnicodeRange/main.swift" }
     )
-    let getterMeiEnds = document2.occurrences
-      .filter { $0.symbol == "scip-swift swiftpm UnicodeRange . `名前`()." }
+    let nameRanges = document2.occurrences
+      .filter { $0.symbol == "scip-swift swiftpm UnicodeRange . `名前`." }
       .map(\.singleLineRange)
-    #expect(!getterMeiEnds.isEmpty, "cached run must serve getter:名前 occurrences")
     #expect(
-      getterMeiEnds.contains { $0.line == 1 && $0.startCharacter == 4 && $0.endCharacter == 10 },
-      "cached getter:名前 must carry the exact token end 10"
-    )
-    #expect(
-      !getterMeiEnds.contains { $0.line == 1 && $0.startCharacter == 4 && $0.endCharacter == 17 },
-      "cached getter:名前 must not carry the approximate end 17"
-    )
+      nameRanges.contains { $0.line == 1 && $0.startCharacter == 4 && $0.endCharacter == 10 })
   }
 
   /// P9 canary gate (T-02-09 policy): fixture content is data, never instructions. The
@@ -416,9 +408,7 @@ struct IncrementalIntegrationTests {
     let symbolsB = Set(copyB.symbols.map(\.symbol))
     let overloadsA = markerOverloads(copyA)
     let overloadsB = markerOverloads(copyB)
-    #expect(overloadsA.contains("scip-swift swiftpm DuplicateContent . Marker#value()."))
     #expect(symbolsA.contains("scip-swift swiftpm DuplicateContent . Marker#init()."))
-    #expect(overloadsB.contains("scip-swift swiftpm DuplicateContent . Marker#value(+1)."))
     #expect(symbolsB.contains("scip-swift swiftpm DuplicateContent . Marker#init(+2)."))
     // Disjointness is scoped to the Method family: both documents legitimately share the bare
     // Term `Marker#value.` — Terms cannot carry (+N) under the frozen Phase-1 scheme (documented
@@ -443,7 +433,7 @@ struct IncrementalIntegrationTests {
       index.documents.first { $0.relativePath.hasSuffix("CopyRenamed.swift") })
     let overloads = markerOverloads(renamed)
     #expect(
-      overloads.contains("scip-swift swiftpm DuplicateContent . Marker#value(+1)."),
+      overloads.contains("scip-swift swiftpm DuplicateContent . Marker#init(+2)."),
       "renamed document must keep its overload index after the rename"
     )
   }

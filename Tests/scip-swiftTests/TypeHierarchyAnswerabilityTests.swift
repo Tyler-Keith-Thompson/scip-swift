@@ -45,7 +45,7 @@ struct TypeHierarchyAnswerabilityTests {
     // clauses only — availability of a default implementation is not a clause)
     // and the fragments that must appear on each clause's source line.
     // struct/class/protocol types; the ObjC-rooted subclass's superclass edge
-    // targets the pinned c:objc fallback Term (v1, as-is).
+    // targets NSObject in Swift's module for Objective-C.
     let inventory: [(symbol: String, supertypes: Set<String>, clauses: [(fixture: Fixture, fragment: String)])] = [
       (Family.circleType, [Family.hierShapeType, Family.csdType], [
         (hierCore, "public struct Circle: HierShape {"),
@@ -78,7 +78,7 @@ struct TypeHierarchyAnswerabilityTests {
       (Family.hierDrawableType, [], []),
       (Family.baseWidgetType, [], []),
       (Family.glowableType, [], []),
-      (Family.objcAnimalType, [Family.nsObjectTypeTerm], [
+      (Family.objcAnimalType, [Family.nsObjectType], [
         (hierCore, "class ObjCAnimal: NSObject {"),
       ]),
     ]
@@ -120,7 +120,7 @@ struct TypeHierarchyAnswerabilityTests {
       (Family.squareType, [Family.roundedSquareType], "class subtypes (chain level 2)"),
       (Family.baseWidgetType, [Family.squareType], "class subtypes (chain level 1)"),
       (Family.glowableType, [Family.wheelType], "cross-module retroactive-to-local protocol"),
-      (Family.nsObjectTypeTerm, [Family.objcAnimalType], "the ObjC-rooted superclass (fallback-Term target, v1)"),
+      (Family.nsObjectType, [Family.objcAnimalType], "the ObjC-rooted superclass"),
     ]
 
     for row in inventory {
@@ -549,11 +549,9 @@ struct TypeHierarchyAnswerabilityTests {
     static let baseWidgetType = core + "BaseWidget#"
     static let glowableType = ext + "Glowable#"
 
-    // The ObjC-rooted subclass and its superclass target (both pinned as
-    // emitted, v1 — pseudo-module USR and c:objc fallback Term).
-    static let objcAnimalType =
-      "scip-swift swiftpm HierCore@objc(cs)ObjCAnimal . `HierCore@objc(cs)ObjCAnimal`#"
-    static let nsObjectTypeTerm = core + "`c:objc(cs)NSObject`."
+    // The ObjC-rooted subclass and its superclass.
+    static let objcAnimalType = core + "ObjCAnimal#"
+    static let nsObjectType = "scip-swift swift __C \(ToolchainInfo.pinnedSwiftVersion) NSObject#"
 
     // External Swift protocols (D-22 frozen form).
     static let equatableType = swiftSystem + "Equatable#"

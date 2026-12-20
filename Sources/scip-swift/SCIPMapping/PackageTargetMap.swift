@@ -101,6 +101,12 @@ struct PackageTargetMap {
     return false
   }
 
+  /// The declared target whose source directory holds the file at `relativePath`, if one does.
+  func target(containing relativePath: String) -> String? {
+    pathsByTarget.filter { relativePath.hasPrefix($0.value + "/") }
+      .max { $0.value.count < $1.value.count }?.key
+  }
+
   // MARK: - SwiftSyntax extraction (syntactic only — manifest content is data)
 
   /// All `FunctionCallExprSyntax` nodes in the tree, in source order (small recursive

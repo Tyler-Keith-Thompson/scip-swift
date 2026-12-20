@@ -16,6 +16,8 @@ struct SCIPIndexBuilder {
   /// readable manifest exists. Serves the import-symbol manager decision (D-17) and
   /// test-target document detection (D-18).
   let packageTargets: PackageTargetMap?
+  /// The modules that no repository or package provides.
+  let sdkModules: SDKModules
 
   /// Per-run D-06 fallback accounting, surfaced as a diagnostic at the end of `build()`.
   let symbolMappingDiagnostics = SymbolMappingDiagnostics()
@@ -50,7 +52,8 @@ struct SCIPIndexBuilder {
     converterVersion: String,
     symbolVersion: String = "",
     cacheStore: CacheStore? = nil,
-    demangle: Bool = true
+    demangle: Bool = true,
+    sdkModules: SDKModules = .installed()
   ) {
     self.repoPath = repoPath
     self.indexStorePath = indexStorePath
@@ -61,6 +64,7 @@ struct SCIPIndexBuilder {
     self.cacheStore = cacheStore
     self.demangle = demangle
     self.packageTargets = PackageTargetMap(packageDirectory: repoPath)
+    self.sdkModules = sdkModules
   }
 
   func build() throws -> Scip_Index {
@@ -72,7 +76,8 @@ struct SCIPIndexBuilder {
     // Phase A (D-07): a light definitions pre-pass fills the USR-keyed overload table before
     // any document is emitted, so definitions and references render identical strings by
     // construction (Pitfall 4 — the lint missingSymbolForOccurrenceError contract).
-    let (overloadTable, compiledModules) = surveyDefinitions(indexStoreDB: indexStoreDB)
+    let survey = surveyDefinitions(indexStoreDB: indexStoreDB)
+    let overloadTable = survey.overloads
 
     // D-10 / T-02-04 (02-02 Task 3): the overload-table fingerprint is a GLOBAL cache
     // validation key. Documents are keyed by their own file's composite (relativePath,
@@ -83,8 +88,12 @@ struct SCIPIndexBuilder {
     // path. `isCompatibleWith` deliberately does not carry this key: it depends on the opened
     // store, which the caller cannot know before the build.
     if let cacheStore {
-      // Which modules the repository compiles decides how an unchanged file's imports render.
-      let fingerprint = ([overloadTable.cacheValidationFingerprint()] + compiledModules.sorted())
+      // Which modules the repository compiles and the SDKs have, and what its renamed classes are
+      // called, decide how an unchanged file's symbols render.
+      let fingerprint = ([overloadTable.cacheValidationFingerprint()]
+        + survey.modules.sorted()
+        + survey.renamedTypes.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }
+        + [ContentHasher.sha256Hex(of: Data(sdkModules.names.sorted().joined(separator: " ").utf8))])
         .joined(separator: " ")
       if let manifest = cacheStore.loadManifest() {
         if manifest.overloadTableFingerprint != fingerprint {
@@ -142,8 +151,7 @@ struct SCIPIndexBuilder {
             filePath: filePath,
             indexStoreDB: indexStoreDB,
             demangler: demangler,
-            overloadTable: overloadTable,
-            compiledModules: compiledModules,
+            survey: survey,
             referencedSymbols: &referencedSymbols,
             systemReferencedSymbols: &systemReferencedSymbols
           ) {
@@ -162,8 +170,7 @@ struct SCIPIndexBuilder {
           filePath: filePath,
           indexStoreDB: indexStoreDB,
           demangler: demangler,
-          overloadTable: overloadTable,
-          compiledModules: compiledModules,
+          survey: survey,
           referencedSymbols: &referencedSymbols,
           systemReferencedSymbols: &systemReferencedSymbols
         ) {
@@ -173,15 +180,21 @@ struct SCIPIndexBuilder {
       }
 
       if let document {
-        definedSymbolStrings.formUnion(document.symbols.map(\.symbol))
         index.documents.append(document)
       }
     }
 
-    // D-10 (02-02): documents ascend by relativePath, mirroring Go `SortDocuments`. Discovery
-    // already walks in sorted order; sorting here makes the emitted contract explicit rather
-    // than incidental on the directory walk.
-    var externalSymbols: [String: Scip_SymbolInformation] = [:]
+    definedSymbolStrings = Set(index.documents.lazy.flatMap(Self.definedSymbols))
+    var externalSymbols = Self.placeConformances(
+      in: &index.documents, defined: definedSymbolStrings)
+    let extendedTargets = externalSymbols.values.flatMap { $0.relationships.map(\.symbol) }
+    for symbol in Set(extendedTargets)
+    where !definedSymbolStrings.contains(symbol) && externalSymbols[symbol] == nil {
+      var target = Scip_SymbolInformation()
+      target.symbol = symbol
+      target.displayName = CanonicalSymbolFormatter.displayName(fromCanonicalString: symbol)
+      externalSymbols[symbol] = target
+    }
     for doc in index.documents {
       let usrSideMap = usrMapsByPath[doc.relativePath] ?? [:]
       // REL-01 (04-02): the mint scan covers OCCURRENCES and RELATIONSHIP TARGETS —
@@ -231,37 +244,146 @@ struct SCIPIndexBuilder {
     return index
   }
 
-  /// Maps one IndexStoreDB symbol onto its canonical symbol string (SYM-03): parse the USR,
-  /// derive module/containers/name and the module header from the USR itself — never from
-  /// `location.moduleName`, which reports the declaring module for retroactive extension
-  /// members — and assemble via `CanonicalSymbolFormatter`. A USR the parser cannot handle
-  /// takes the D-06 raw-USR fallback under the canonical module header, recorded in the
-  /// per-run diagnostics; indexing never fails or drops a symbol here.
+  /// The canonical symbol string of one IndexStoreDB symbol. Everything in it comes from the USR and
+  /// the survey, never from where the symbol is used, so a definition and its references agree.
+  ///
+  /// A USR that can't be read is written raw, under the module it starts with or, when it names
+  /// none, the module of the file, and recorded in the per-run diagnostics.
   private func canonicalSymbolString(
-    for symbol: Symbol, isSystemLocation: Bool, locationModuleName: String,
-    overloadIndex: Int = 0,
+    for symbol: Symbol, survey: Survey, locationModuleName: String,
     fallbackRecorder: USRSideMapRecorder? = nil
   ) -> String {
-    if let parsed = USRSymbolParser.parse(symbol.usr),
+    if let parsed = survey.parse(symbol.usr),
       let canonical = USRSymbolMapper.canonicalSymbolString(
         parsed: parsed,
         symbol: symbol,
-        isSystemLocation: isSystemLocation,
+        isSystemModule: isSystemModule(parsed.module, survey: survey),
         toolchainVersion: ToolchainInfo.pinnedSwiftVersion,
-        overloadIndex: overloadIndex
+        overloadIndex: survey.overloads.index(forUSR: symbol.usr)
       )
     {
       return canonical
     }
-    symbolMappingDiagnostics.recordFallback(usr: symbol.usr)
+    // An extension has no name of its own; the store gives it the USR of one of its members.
+    if symbol.kind != .extension { symbolMappingDiagnostics.recordFallback(usr: symbol.usr) }
+    let module =
+      symbol.kind == .extension
+      ? locationModuleName : survey.parse(symbol.usr)?.module ?? locationModuleName
     let fallback = SCIPSymbolFormatter.fallbackSymbolString(
-      isSystem: isSystemLocation,
-      moduleName: locationModuleName,
+      isSystem: isSystemModule(module, survey: survey),
+      moduleName: module,
       toolchainVersion: ToolchainInfo.pinnedSwiftVersion,
       usr: symbol.usr
     )
     fallbackRecorder?.record(symbolString: fallback, usr: symbol.usr)
     return fallback
+  }
+
+  /// Whether `module` comes from an SDK or the toolchain, and not from the repository or a package.
+  private func isSystemModule(_ module: String, survey: Survey) -> Bool {
+    sdkModules.contains(module) && !survey.modules.contains(module)
+      && !(packageTargets?.containsTarget(named: module) ?? false)
+  }
+
+  /// The symbols `document` has a definition of.
+  private static func definedSymbols(in document: Scip_Document) -> Set<String> {
+    Set(
+      document.occurrences.lazy
+        .filter { $0.symbolRoles & Int32(Scip_SymbolRole.definition.rawValue) != 0 }
+        .map(\.symbol))
+  }
+
+  /// Moves what a document says about a type it adds a conformance to, but doesn't define, to where
+  /// the type is described.
+  ///
+  /// For a type of the document's own module that is its definition. A type another module of the
+  /// repository defines stays described in this document as well, since the conformance is this
+  /// module's. A type the repository doesn't define is an external symbol.
+  ///
+  /// - Returns: those external symbols, by symbol.
+  private static func placeConformances(
+    in documents: inout [Scip_Document], defined: Set<String>
+  ) -> [String: Scip_SymbolInformation] {
+    var external: [String: Scip_SymbolInformation] = [:]
+    var ownModule: [String: [Scip_Relationship]] = [:]
+    for document in documents.indices {
+      let definedHere = definedSymbols(in: documents[document])
+      let package = package(of: documents[document])
+      documents[document].symbols.removeAll { extended in
+        if definedHere.contains(extended.symbol) { return false }
+        if !defined.contains(extended.symbol) {
+          external[extended.symbol, default: extended].relationships += extended.relationships
+          return true
+        }
+        guard extended.symbol.hasPrefix(package) else { return false }
+        ownModule[extended.symbol, default: []] += extended.relationships
+        return true
+      }
+    }
+    for document in documents.indices where !ownModule.isEmpty {
+      let definedHere = definedSymbols(in: documents[document])
+      for symbol in documents[document].symbols.indices {
+        let information = documents[document].symbols[symbol]
+        guard let added = ownModule[information.symbol], definedHere.contains(information.symbol)
+        else { continue }
+        documents[document].symbols[symbol].relationships = canonicalizedRelationships(
+          information.relationships + added)
+      }
+    }
+    return external.mapValues {
+      var type = $0
+      type.relationships = canonicalizedRelationships($0.relationships)
+      return type
+    }
+  }
+
+  /// The start of every symbol in the package of `document`'s module, which it defines.
+  private static func package(of document: Scip_Document) -> String {
+    let module = document.symbols.first { $0.kind == .module }?.symbol ?? ""
+    return module.lastIndex(of: " ").map { String(module[...$0]) } ?? module
+  }
+
+  /// What a first pass over the repository's definitions finds, which every document needs.
+  final class Survey {
+    let overloads: OverloadTable
+    /// The modules the repository's own files were compiled into, wherever their packages and
+    /// Xcode projects sit.
+    let modules: Set<String>
+    /// The Swift names of classes and protocols that have another in Objective-C
+    /// (`@objc(XYZThing) class Thing`), by that one.
+    let renamedTypes: [String: String]
+
+    /// Each USR's declaration once read, since most are used many times.
+    private var parsed: [String: USRSymbolParser.ParsedUSR?] = [:]
+
+    init(overloads: OverloadTable, modules: Set<String>, renamedTypes: [String: String]) {
+      self.overloads = overloads
+      self.modules = modules
+      self.renamedTypes = renamedTypes
+    }
+
+    /// The USR's declaration, with each renamed type's Swift name, as Swift's own USRs have it.
+    func parse(_ usr: String) -> USRSymbolParser.ParsedUSR? {
+      if let known = parsed[usr] { return known }
+      let result = Self.parse(usr, renamedTypes: renamedTypes)
+      parsed.updateValue(result, forKey: usr)
+      return result
+    }
+
+    static func parse(
+      _ usr: String, renamedTypes: [String: String]
+    ) -> USRSymbolParser.ParsedUSR? {
+      guard let parsed = USRSymbolParser.parse(usr) else { return nil }
+      guard !renamedTypes.isEmpty, usr.hasPrefix("c:") else { return parsed }
+      let key = { (name: String) in "\(parsed.module).\(name)" }
+      return USRSymbolParser.ParsedUSR(
+        module: parsed.module,
+        containers: parsed.containers.map {
+          .init(name: renamedTypes[key($0.name)] ?? $0.name, kind: $0.kind)
+        },
+        name: parsed.name.map { renamedTypes[key($0)] ?? $0 },
+        isOperator: parsed.isOperator, isTypeParameter: parsed.isTypeParameter)
+    }
   }
 
   /// Requirement: SYM-03 / D-09 (02-02, research Pitfall 3) — accumulates the per-document
@@ -277,42 +399,74 @@ struct SCIPIndexBuilder {
     }
   }
 
-  /// Phase A of the two-phase build (D-07): collect every global definition occurrence's
-  /// group identity and source position into one `OverloadTable`. Light by design — it reads
-  /// the store's per-file occurrence streams once, filters to definitions, and touches
-  /// nothing else (no refiner, no demangler, no display names).
-  ///
-  /// Also returns the modules the repository's own files were compiled into, so an import of one
-  /// is known as repo-local wherever its package or Xcode project sits.
-  private func surveyDefinitions(
-    indexStoreDB: IndexStoreDB
-  ) -> (overloads: OverloadTable, modules: Set<String>) {
-    var definitions: [OverloadTable.Definition] = []
+  /// The first pass: every global definition's group and source position, the modules they are
+  /// compiled into, and the types with another name in Objective-C.
+  private func surveyDefinitions(indexStoreDB: IndexStoreDB) -> Survey {
+    var found: [(occurrence: SymbolOccurrence, relativePath: String)] = []
     var modules: Set<String> = []
+    var renamedTypes: [String: String] = [:]
     for filePath in SwiftFileDiscovery.swiftFiles(underRepoPath: repoPath) {
       for occurrence in indexStoreDB.symbolOccurrences(inFilePath: filePath)
-      where occurrence.roles.contains(.definition)
-        && !occurrence.symbol.properties.contains(.local)
+      where occurrence.roles.contains(.definition) && !Self.isLocal(occurrence.symbol)
+        && !Self.isAccessor(occurrence.symbol)
       {
         modules.insert(occurrence.location.moduleName)
-        guard let parsed = USRSymbolParser.parse(occurrence.symbol.usr),
-          let kind = USRSymbolMapper.declKind(for: occurrence.symbol),
-          let name = USRSymbolMapper.sourceName(parsed: parsed, symbol: occurrence.symbol)
-        else { continue }
-        definitions.append(
-          OverloadTable.Definition(
-            usr: occurrence.symbol.usr,
-            module: parsed.module,
-            containerNames: parsed.containers.map(\.name),
-            name: name,
-            kind: kind,
-            relativePath: relativePath(of: filePath),
-            line: occurrence.location.line,
-            utf8Column: occurrence.location.utf8Column
-          ))
+        found.append((occurrence, relativePath(of: filePath)))
+        let symbol = occurrence.symbol
+        if symbol.usr.hasPrefix("c:"), symbol.kind == .class || symbol.kind == .protocol,
+          let parsed = USRSymbolParser.parse(symbol.usr), let name = parsed.name,
+          name != symbol.name
+        {
+          renamedTypes["\(parsed.module).\(name)"] = symbol.name
+        }
       }
     }
-    return (OverloadTable(definitions: definitions), modules)
+    let definitions = found.compactMap { occurrence, path -> OverloadTable.Definition? in
+      guard let parsed = Survey.parse(occurrence.symbol.usr, renamedTypes: renamedTypes),
+        let identity = USRSymbolMapper.resolvedIdentity(parsed: parsed, symbol: occurrence.symbol)
+      else { return nil }
+      return OverloadTable.Definition(
+        usr: occurrence.symbol.usr,
+        module: parsed.module,
+        containerNames: parsed.containers.map(\.name),
+        name: identity.name,
+        kind: identity.kind,
+        relativePath: path,
+        line: occurrence.location.line,
+        utf8Column: occurrence.location.utf8Column
+      )
+    }
+    return Survey(
+      overloads: OverloadTable(definitions: definitions), modules: modules,
+      renamedTypes: renamedTypes)
+  }
+
+  /// Whether `symbol` means something only inside its file: a variable in a function, or a
+  /// parameter, which the store doesn't always mark as local.
+  private static func isLocal(_ symbol: Symbol) -> Bool {
+    symbol.properties.contains(.local) || symbol.kind == .parameter
+  }
+
+  /// Whether `occurrence` defines, declares or uses its symbol.
+  ///
+  /// Where a type names a superclass or protocol, the store also lists every member it gets from it,
+  /// with none of these roles.
+  static func isWritten(_ occurrence: SymbolOccurrence) -> Bool {
+    !occurrence.roles.isDisjoint(with: [.definition, .declaration, .reference, .read, .write])
+  }
+
+  /// Whether `symbol` is a property's or subscript's getter, setter or observer.
+  ///
+  /// Accessors are left out of the index. Each use of one is also a use of its property, and the
+  /// property's enclosing range holds the accessors' bodies.
+  static func isAccessor(_ symbol: Symbol) -> Bool {
+    switch symbol.subKind {
+    case .accessorGetter, .accessorSetter, .swiftAccessorWillSet, .swiftAccessorDidSet,
+      .swiftAccessorAddressor, .swiftAccessorMutableAddressor:
+      true
+    default:
+      symbol.name.hasPrefix("getter:") || symbol.name.hasPrefix("setter:")
+    }
   }
 
   /// Source position of one definition occurrence — the ordering key for both the overload
@@ -372,13 +526,18 @@ struct SCIPIndexBuilder {
     filePath: String,
     indexStoreDB: IndexStoreDB,
     demangler: USRDemangler?,
-    overloadTable: OverloadTable,
-    compiledModules: Set<String>,
+    survey: Survey,
     referencedSymbols: inout [String: Scip_SymbolInformation],
     systemReferencedSymbols: inout [String: Scip_SymbolInformation]
   ) -> (document: Scip_Document, usrSideMap: [String: String])? {
     let occurrences = indexStoreDB.symbolOccurrences(inFilePath: filePath)
-    guard !occurrences.isEmpty else { return nil }
+    // A file that was compiled but has nothing in it on this platform (`#if canImport(UIKit)`)
+    // still belongs to its module.
+    let moduleName =
+      occurrences.first?.location.moduleName
+      ?? (indexStoreDB.dateOfLatestUnitFor(filePath: filePath) == nil
+        ? nil : packageTargets?.target(containing: relativePath(of: filePath)))
+    guard let moduleName else { return nil }
 
     var document = Scip_Document()
     document.language = "Swift"
@@ -396,7 +555,7 @@ struct SCIPIndexBuilder {
     // The store's SymbolProperty.unitTest path stays as a belt in SymbolRoleMapping.
     let isTestTargetDocument = packageTargets?.isTestTargetDocument(
       relativePath: document.relativePath,
-      moduleName: occurrences.first?.location.moduleName) ?? false
+      moduleName: moduleName) ?? false
 
     // REL-01 / D-21 / D-23 (04-02) — the clause-relation harvest state. Clause
     // REFERENCE occurrences carry the store's pairing relations (base ref → derived
@@ -409,21 +568,18 @@ struct SCIPIndexBuilder {
     var clauseEdges: [(subject: String, kind: Scip_SymbolInformation.Kind?, relationship: Scip_Relationship)] = []
     var classDefinitions: [(canonical: String, name: String, moduleName: String)] = []
 
-    for occurrence in occurrences.sorted() {
+    for occurrence in occurrences.sorted()
+    where !Self.isAccessor(occurrence.symbol) && Self.isWritten(occurrence) {
       let symbol = occurrence.symbol
-      let isLocal = symbol.properties.contains(.local)
-      let overloadIndex = overloadTable.index(forUSR: symbol.usr)
+      let isLocal = Self.isLocal(symbol)
       let symbolString =
         isLocal
         ? CanonicalSymbolFormatter.localSymbol(
           sourceName: symbol.name, ordinal: localNumberer.id(forUSR: symbol.usr))
         : canonicalSymbolString(
           for: symbol,
-          isSystemLocation: Self.effectiveIsSystemLocation(
-            for: symbol, storeReported: occurrence.location.isSystem,
-            packageTargets: packageTargets, compiledModules: compiledModules),
+          survey: survey,
           locationModuleName: occurrence.location.moduleName,
-          overloadIndex: overloadIndex,
           fallbackRecorder: fallbackRecorder
         )
 
@@ -450,6 +606,12 @@ struct SCIPIndexBuilder {
           .exactEndColumn(line: occurrence.location.line, utf8Column: occurrence.location.utf8Column)
           .map(Int32.init)
       )
+      let declaration: SourceDeclaration? =
+        isLocal || !occurrence.roles.contains(.definition)
+        ? nil
+        : refiner?.declaration(
+          of: symbol, line: occurrence.location.line, utf8Column: occurrence.location.utf8Column)
+      scipOccurrence.typedEnclosingRange = declaration.flatMap { refiner?.enclosingRange(of: $0) }
       document.occurrences.append(scipOccurrence)
 
       var symbolInformation = Scip_SymbolInformation()
@@ -457,7 +619,14 @@ struct SCIPIndexBuilder {
       symbolInformation.displayName =
         isLocal ? symbol.name : (demangler?.demangledDisplayName(usr: symbol.usr) ?? symbol.name)
       symbolInformation.kind = SymbolKindMapping.scipKind(for: symbol)
-      if let signature = SignatureMapping.signature(for: symbol) {
+      if let declaration {
+        symbolInformation.visibility = declaration.visibility
+        symbolInformation.signatureDocumentation.language = "swift"
+        symbolInformation.signatureDocumentation.text =
+          declaration.signature
+          + (declaration.hasInferredType
+            ? USRSymbolParser.variableType(symbol.usr).map { ": \($0)" } ?? "" : "")
+      } else if let signature = SignatureMapping.signature(for: symbol) {
         symbolInformation.signatureDocumentation = signature
       }
       if occurrence.roles.contains(.definition),
@@ -469,15 +638,10 @@ struct SCIPIndexBuilder {
         symbolInformation.documentation = [doc]
       }
 
-      if !isLocal, occurrence.roles.contains(.definition), let refiner {
-        symbolInformation.visibility = refiner.visibility(
-          of: symbol, line: occurrence.location.line, utf8Column: occurrence.location.utf8Column)
-      }
-
       if isLocal, let childOfRelation = occurrence.relations.first(where: { $0.roles.contains(.childOf) }) {
         symbolInformation.enclosingSymbol = canonicalSymbolString(
           for: childOfRelation.symbol,
-          isSystemLocation: occurrence.location.isSystem,
+          survey: survey,
           locationModuleName: occurrence.location.moduleName,
           fallbackRecorder: fallbackRecorder
         )
@@ -515,7 +679,7 @@ struct SCIPIndexBuilder {
           } else {
             subject = canonicalSymbolString(
               for: relation.symbol,
-              isSystemLocation: occurrence.location.isSystem,
+              survey: survey,
               locationModuleName: occurrence.location.moduleName,
               fallbackRecorder: fallbackRecorder)
           }
@@ -535,9 +699,8 @@ struct SCIPIndexBuilder {
             symbolFormatter: { relSymbol in
               canonicalSymbolString(
                 for: relSymbol,
-                isSystemLocation: occurrence.location.isSystem,
+                survey: survey,
                 locationModuleName: occurrence.location.moduleName,
-                overloadIndex: overloadTable.index(forUSR: relSymbol.usr),
                 fallbackRecorder: fallbackRecorder
               )
             }
@@ -617,7 +780,7 @@ struct SCIPIndexBuilder {
           language: .swift)
         let target = canonicalSymbolString(
           for: targetSymbol,
-          isSystemLocation: false,
+          survey: survey,
           locationModuleName: classDefinition.moduleName,
           fallbackRecorder: fallbackRecorder)
         // The flag assignment rides the real clause-mapping path (baseOf →
@@ -632,7 +795,25 @@ struct SCIPIndexBuilder {
       }
     }
 
-    document.symbols = (definedSymbols.values.map(\.info) + carrierSymbols.values)
+    // Each file defines its module, so an import resolves to the files that make it up even when
+    // they only re-export others.
+    let module = Symbol(usr: "c:@M@\(moduleName)", name: moduleName, kind: .module, language: .swift)
+    var moduleInformation = Scip_SymbolInformation()
+    moduleInformation.symbol = canonicalSymbolString(
+      for: module, survey: survey, locationModuleName: moduleName)
+    moduleInformation.displayName = moduleName
+    moduleInformation.kind = .module
+    var moduleDefinition = Scip_Occurrence()
+    moduleDefinition.symbol = moduleInformation.symbol
+    moduleDefinition.symbolRoles = Int32(Scip_SymbolRole.definition.rawValue)
+    if isTestTargetDocument {
+      moduleDefinition.symbolRoles |= Int32(Scip_SymbolRole.test.rawValue)
+    }
+    moduleDefinition.singleLineRange = Scip_SingleLineRange()
+    document.occurrences.append(moduleDefinition)
+
+    document.symbols = (definedSymbols.values.map(\.info) + carrierSymbols.values
+      + [moduleInformation])
       .map { info -> Scip_SymbolInformation in
         var canonical = info
         canonical.relationships = Self.canonicalizedRelationships(info.relationships)
@@ -733,21 +914,5 @@ struct SCIPIndexBuilder {
   /// Import roles at unrelated positions.
   static func isWrittenImport(symbol: Symbol, roles: SymbolRole) -> Bool {
     symbol.usr.hasPrefix("c:@M@") && symbol.kind == .module && !roles.contains(.implicit)
-  }
-
-  /// SYM-04 (D-17, 03-03): for module symbols the header manager comes from the
-  /// Package.swift target map — a module named in the target list is repo-local
-  /// (`swiftpm` header); everything else is external (`swift` + pinned version). The
-  /// store reports isSystem=false at user-file import sites, so the map is the only
-  /// source of this classification there, beside the modules the repository's own files were
-  /// compiled into, which cover nested packages and Xcode projects.
-  static func effectiveIsSystemLocation(
-    for symbol: Symbol, storeReported: Bool, packageTargets: PackageTargetMap?,
-    compiledModules: Set<String>
-  ) -> Bool {
-    guard symbol.kind == .module, symbol.usr.hasPrefix("c:@M@") else { return storeReported }
-    let moduleName = String(symbol.usr.dropFirst("c:@M@".count))
-    return !compiledModules.contains(moduleName)
-      && !(packageTargets?.containsTarget(named: moduleName) ?? false)
   }
 }

@@ -94,21 +94,18 @@ struct RelationshipParityTests {
       // Local-protocol witnesses — same-module extension-declared conformance.
       (Family.hierCorePath, hierCore, Family.wheelArea, Family.hierShapeArea, "Double(spokes)"),
       (Family.hierCorePath, hierCore, Family.wheelDraw, Family.hierDrawableDraw, "func draw()"),
-      // Conditional-conformance witnesses (raw-USR fallback Terms — pinned as emitted,
-      // v1-documented; a future parser rule would change these bytes deliberately).
-      (Family.hierCorePath, hierCore, Family.wrapperAreaTerm, Family.hierShapeArea, "inner.area"),
-      (Family.hierCorePath, hierCore, Family.wrapperDrawTerm, Family.hierDrawableDraw, "inner.draw()"),
+      // Conditional-conformance witnesses.
+      (Family.hierCorePath, hierCore, Family.wrapperArea, Family.hierShapeArea, "inner.area"),
+      (Family.hierCorePath, hierCore, Family.wrapperDraw, Family.hierDrawableDraw, "inner.draw()"),
       // The default implementation is itself a witness of the requirement.
-      (Family.hierCorePath, hierCore, Family.defaultImplTerm, Family.hierShapeDescribe, "func describe() -> String"),
+      (Family.hierCorePath, hierCore, Family.defaultImpl, Family.hierShapeDescribe, "func describe() -> String"),
       // Class overrides: the 2-level render() chain, both init chains, the property
-      // override (property + getter + setter accessor edges).
+      // override .
       (Family.hierCorePath, hierCore, Family.squareRender, Family.baseWidgetRender, "override func render()"),
       (Family.hierCorePath, hierCore, Family.roundedSquareRender, Family.squareRender, "override func render()"),
       (Family.hierCorePath, hierCore, Family.squareInit, Family.baseWidgetInit, "override init()"),
       (Family.hierCorePath, hierCore, Family.roundedSquareInit, Family.squareInit, "class RoundedSquare: Square"),
       (Family.hierCorePath, hierCore, Family.squareFrame, Family.baseWidgetFrame, "override var frame"),
-      (Family.hierCorePath, hierCore, Family.squareFrameGetter, Family.baseWidgetFrameGetter, "\"square\""),
-      (Family.hierCorePath, hierCore, Family.squareFrameSetter, Family.baseWidgetFrameSetter, "set {}"),
       // Cross-module retroactive conformance to a LOCAL-package protocol — the D-23
       // carrier: witness edges already ride the extension's document today.
       (Family.hierExtPath, hierExt, Family.wheelGlow, Family.glowableGlow, "func glow()"),
@@ -122,9 +119,9 @@ struct RelationshipParityTests {
       // The ObjC-rooted subclass's inherited init: the store records it as a
       // definition at the decl line with an overrideOf edge to the never-minted
       // c:objc NSObject init (04-01 finding; 04-02 minting makes it lint-safe).
-      (Family.hierCorePath, hierCore, Family.objcAnimalInit, Family.nsObjectInitTerm, "class ObjCAnimal: NSObject"),
+      (Family.hierCorePath, hierCore, Family.objcAnimalInit, Family.nsObjectInit, "class ObjCAnimal: NSObject"),
     ]
-    #expect(inventory.count == 23, "the witness inventory enumerates every expected edge")
+    #expect(inventory.count == 21, "the witness inventory enumerates every expected edge")
 
     var expected = Set<EdgeKey>()
     for row in inventory {
@@ -151,7 +148,7 @@ struct RelationshipParityTests {
           relativePath: row.path, symbol: row.symbol, target: row.target,
           isReference: true, isImplementation: true))
     }
-    #expect(expected.count == 23, "the twenty-three witness edges must be distinct")
+    #expect(expected.count == 21, "the twenty-one witness edges must be distinct")
 
     // The type-level clause edges are part of the same corpus (04-02): the corpus-wide
     // both-direction sweep below must account for them too.
@@ -172,47 +169,13 @@ struct RelationshipParityTests {
     )
   }
 
-  @Test("implicit default-implementation occurrences contribute no relationship")
-  func implicitDefaultImplementationOccurrencesAreNonEdges() throws {
+  @Test("a default implementation a conforming type gets is not an occurrence where it conforms")
+  func inheritedMembersAreNotOccurrences() throws {
     let index = try Self.sharedIndex()
-    let hierCore = try Self.hierCoreFixture()
 
-    // RESEARCH pitfall 2: every conforming type that relies on the default
-    // implementation records an IMPLICIT occurrence of the default-impl symbol at its
-    // conformance-declaration line. Those occurrences exist in the corpus (proven
-    // below) but carry no definition bit, so the def-gated emission site attaches no
-    // relationship to them — a rule reading relations off non-def occurrences would
-    // synthesize phantom edges.
-    let conformanceDeclAnchors = [
-      "public struct Circle: HierShape {",
-      "struct Rect: HierShape, Equatable, CustomStringConvertible {",
-      "struct 🎨: HierShape {",
-      "extension Wheel: HierShape {",
-      "extension Wrapper: HierShape, HierDrawable where T: HierShape {",
-    ]
-    for anchor in conformanceDeclAnchors {
-      let line = try Self.uniqueLine(in: hierCore, containing: anchor)
-      let implicitOccurrences = index.occurrences(in: Family.hierCorePath, atLine: line)
-        .filter { $0.symbol == Family.defaultImplTerm }
-      #expect(
-        !implicitOccurrences.isEmpty,
-        "the implicit default-impl occurrence must exist at \(Family.hierCorePath):\(line) ('\(anchor)')"
-      )
-      #expect(
-        implicitOccurrences.allSatisfy { $0.symbolRoles & Roles.definitionBit == 0 },
-        "implicit default-impl occurrences must not carry the definition bit"
-      )
-    }
+    let actual = index.allOccurrences.filter { $0.symbol == Family.defaultImpl }
 
-    // The ONLY relationship with the default-impl symbol as subject is the single
-    // default-implementation witness edge, whose subject definition is the extension
-    // method itself — the five implicit sites contribute nothing.
-    let defaultImplEdges = index.edges.filter { $0.symbol == Family.defaultImplTerm }
-    #expect(defaultImplEdges.count == 1, "exactly one default-impl witness edge")
-    #expect(
-      defaultImplEdges.first?.target == Family.hierShapeDescribe,
-      "the default-impl witness targets the protocol requirement"
-    )
+    #expect(actual.map(\.symbolRoles) == [Roles.definitionBit])
   }
 
   @Test("every declared clause carries its type-level is_implementation edge (04-02)")
@@ -285,7 +248,7 @@ struct RelationshipParityTests {
   /// D-23 carrier rows), the conditional conformance (Wrapper, one edge per protocol),
   /// the class chain (Square, RoundedSquare), protocol inheritance (HierShape), and the
   /// ObjC-rooted superclass whose store gap the D-21 SwiftSyntax fallback fills
-  /// (ObjCAnimal → NSObject, c:objc fallback-Term target pinned as-is).
+  /// (ObjCAnimal → NSObject).
   private static let clauseInventoryShape: [(path: String, symbol: String, target: String, lineFragment: String)] = [
     (Family.hierCorePath, Family.circleType, Family.hierShapeType, "public struct Circle: HierShape {"),
     (Family.hierCorePath, Family.rectType, Family.hierShapeType, "struct Rect: HierShape, Equatable"),
@@ -300,7 +263,7 @@ struct RelationshipParityTests {
     (Family.hierCorePath, Family.hierShapeType, Family.hierDrawableType, "protocol HierShape: HierDrawable {"),
     (Family.hierExtPath, Family.wheelType, Family.glowableType, "extension Wheel: Glowable {"),
     (Family.hierExtPath, Family.circleType, Family.csdType, "extension Circle: CustomStringConvertible {"),
-    (Family.hierCorePath, Family.objcAnimal, Family.nsObjectTypeTerm, "class ObjCAnimal: NSObject"),
+    (Family.hierCorePath, Family.objcAnimal, Family.nsObjectType, "class ObjCAnimal: NSObject"),
   ]
 
   private static func clauseInventory(hierCore: Fixture, hierExt: Fixture) -> [ClauseRow] {
@@ -711,27 +674,20 @@ struct RelationshipParityTests {
     // Local-protocol witnesses — extension-declared conformances.
     static let wheelArea = core + "Wheel#area."
     static let wheelDraw = core + "Wheel#draw()."
-    static let wheelGlow = core + "Wheel#glow()."
+    static let wheelGlow = ext + "HierCore/Wheel#glow()."
     static let glowableGlow = ext + "Glowable#glow()."
 
-    // Conditional-conformance witnesses and the default implementation: raw-USR
-    // fallback Terms (protocol-extension and conformance-context manglings are
-    // unparseable today — v1-documented, pinned as emitted).
-    static let wrapperAreaTerm = core + "`s:8HierCore7WrapperVA2A0A5ShapeRzlE4areaSdvp`."
-    static let wrapperDrawTerm = core + "`s:8HierCore7WrapperVA2A0A5ShapeRzlE4drawyyF`."
-    static let defaultImplTerm = core + "`s:8HierCore0A5ShapePAAE8describeSSyF`."
+    // Conditional-conformance witnesses and the default implementation.
+    static let wrapperArea = core + "Wrapper#area."
+    static let wrapperDraw = core + "Wrapper#draw()."
+    static let defaultImpl = core + "HierShape#describe(+1)."
 
-    // Class-override family: init chains and the overridden property (property,
-    // getter, and setter each emit their own edge).
+    // Class-override family: init chains and the overridden property.
     static let baseWidgetInit = core + "BaseWidget#init()."
     static let squareInit = core + "Square#init()."
     static let roundedSquareInit = core + "RoundedSquare#init()."
     static let baseWidgetFrame = core + "BaseWidget#frame."
-    static let baseWidgetFrameGetter = core + "BaseWidget#frame()."
-    static let baseWidgetFrameSetter = core + "BaseWidget#`frame=`()."
     static let squareFrame = core + "Square#frame."
-    static let squareFrameGetter = core + "Square#frame()."
-    static let squareFrameSetter = core + "Square#`frame=`()."
 
     // External-protocol targets (04-02, D-22): the frozen Swift-module form. The
     // pinned toolchain version is the same constant the mapper uses — these strings
@@ -745,19 +701,13 @@ struct RelationshipParityTests {
     // External-protocol witnesses (04-02).
     static let rectDescription = core + "Rect#description."
     static let rectEquals = core + "Rect#`==`()."
-    static let circleDescriptionExt = core + "Circle#description."
+    static let circleDescriptionExt = ext + "HierCore/Circle#description."
 
-    // The ObjC-rooted subclass: @objc-exposed members ride pseudo-module USRs
-    // (`c:@M@HierCore@objc(cs)ObjCAnimal(im)init` — the module-import parse path names
-    // them verbatim), the inherited init's never-occurring target is a c:objc fallback
-    // Term (04-01 finding), and the D-21 fallback's superclass edge targets the
-    // NSObject type's c:objc fallback Term — all pinned as-is (v1).
-    static let objcAnimalInit =
-      "scip-swift swiftpm HierCore@objc(cs)ObjCAnimal(im)init . init()."
-    static let objcAnimalType =
-      "scip-swift swiftpm HierCore@objc(cs)ObjCAnimal . `HierCore@objc(cs)ObjCAnimal`#"
-    static let nsObjectInitTerm = core + "`c:objc(cs)NSObject(im)init`."
-    static let nsObjectTypeTerm = core + "`c:objc(cs)NSObject`."
+    // The ObjC-rooted subclass.
+    static let objcAnimalInit = core + "ObjCAnimal#init()."
+    static let objcAnimalType = core + "ObjCAnimal#"
+    static let nsObjectInit = "scip-swift swift __C \(ToolchainInfo.pinnedSwiftVersion) NSObject#init()."
+    static let nsObjectType = "scip-swift swift __C \(ToolchainInfo.pinnedSwiftVersion) NSObject#"
 
     // Type-level clause subjects and local targets (04-02).
     static let circleType = core + "Circle#"

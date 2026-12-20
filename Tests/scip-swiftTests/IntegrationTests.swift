@@ -54,23 +54,15 @@ struct IntegrationTests {
       "canonical symbol string must be the descriptor-chain form (raw USRs are gone)"
     )
 
-    // Exact-range tracer (RANGE-01): the getter:name occurrences anchor at token `name` — the
-    // property definition on `  public let name: String` (line 2) has exact extent [13,17),
-    // where the display-name approximation would have produced 24 (+7 drift, research F3a).
-    // The interpolation use on line 9 (`\(name)`) has exact extent [14,18).
-    let getterSymbol = "scip-swift swiftpm MiniSwiftPackage . Greeter#name()."
-    let getterNameRanges = document.occurrences
-      .filter { $0.symbol == getterSymbol }
+    // Exact-range tracer (RANGE-01): `name` in `  public let name: String` has the exact extent
+    // [13,17), and its use in the interpolation on line 8 has [14,18).
+    let nameRanges = document.occurrences
+      .filter { $0.symbol == "scip-swift swiftpm MiniSwiftPackage . Greeter#name." }
       .map(\.singleLineRange)
-    #expect(!getterNameRanges.isEmpty, "fixture must emit at least one getter:name occurrence")
     #expect(
-      getterNameRanges.contains { $0.line == 1 && $0.startCharacter == 13 && $0.endCharacter == 17 },
-      "getter:name on the property definition must carry the exact token extent [13,17), not the approximate 24"
-    )
+      nameRanges.contains { $0.line == 1 && $0.startCharacter == 13 && $0.endCharacter == 17 })
     #expect(
-      getterNameRanges.contains { $0.line == 8 && $0.startCharacter == 14 && $0.endCharacter == 18 },
-      "getter:name inside the string interpolation must carry the exact token extent [14,18)"
-    )
+      nameRanges.contains { $0.line == 8 && $0.startCharacter == 14 && $0.endCharacter == 18 })
 
     #expect(index.metadata.toolInfo.name == "scip-swift")
   }
@@ -291,9 +283,7 @@ struct IntegrationTests {
     #expect(!document.occurrences.isEmpty)
 
     // F4 (research §Key Verified Facts): 0-based UTF-8 byte columns, hand-computed against the
-    // fixture's exact bytes. Getters ride on their accessor USRs (`vg` suffix), definitions on
-    // `vp` — the getter rows are the load-bearing drift proof, so they must be symbol-linked:
-    // the plain `emoji`/`名前` definitions would pass even under the display-name approximation.
+    // fixture's exact bytes.
     // Swift mangles the non-ASCII identifier 名前 as `006ldrIFb` inside the USR.
     func expectRow(
       _ symbolString: String, _ line: Int32, _ start: Int32, _ end: Int32, _ what: String
@@ -309,41 +299,18 @@ struct IntegrationTests {
     }
 
     expectRow("scip-swift swiftpm UnicodeRange . emoji.", 0, 4, 9, "emoji definition")
-    expectRow("scip-swift swiftpm UnicodeRange . emoji().", 0, 4, 9, "getter:emoji")
     expectRow(
       "scip-swift swiftpm UnicodeRange . `名前`.", 1, 4, 10, "名前 definition (punycode-resolved identifier)")
-    expectRow(
-      "scip-swift swiftpm UnicodeRange . `名前`().", 1, 4, 10, "getter:名前 (punycode-resolved identifier)")
     expectRow("scip-swift swiftpm UnicodeRange . greet().", 1, 13, 18, "greet reference")
     expectRow("scip-swift swiftpm UnicodeRange . greet().", 3, 5, 10, "greet definition")
     expectRow(
-      "scip-swift swiftpm UnicodeRange . `s:12UnicodeRange5greet4nameS2S_tFACL_SSvp`.", 3, 11, 15,
-      "name parameter definition (parameters take the D-06 fallback)")
-    expectRow("scip-swift swift Swift 6.2.4 String#", 3, 17, 23, "first String reference")
-    expectRow("scip-swift swift Swift 6.2.4 String#", 3, 28, 34, "second String reference")
+      "local name", 3, 11, 15, "name parameter definition")
+    expectRow("scip-swift swift Swift \(ToolchainInfo.pinnedSwiftVersion) String#", 3, 17, 23, "first String reference")
+    expectRow("scip-swift swift Swift \(ToolchainInfo.pinnedSwiftVersion) String#", 3, 28, 34, "second String reference")
     expectRow(
-      "scip-swift swift Swift 6.2.4 String#init().", 4, 2, 3, "init(stringInterpolation:)")
+      "scip-swift swift Swift \(ToolchainInfo.pinnedSwiftVersion) String#init().", 4, 2, 3, "init(stringInterpolation:)")
     expectRow(
-      "scip-swift swiftpm UnicodeRange . `s:12UnicodeRange5greet4nameS2S_tFACL_SSvp`.", 4, 12, 16,
-      "name reference inside the interpolation (D-06 fallback)")
-
-    // Drift proofs (RANGE-01): with the refiner removed these accessor rows would fall back to
-    // the display-name approximation — end 16 for `getter:emoji` (7-byte prefix overshoot) and
-    // 17 for `getter:名前` (13-byte overshoot). Asserting exactness, not equality with old output.
-    let getterEmojiEnds = document.occurrences
-      .filter { $0.symbol == "scip-swift swiftpm UnicodeRange . emoji()." }
-      .map(\.singleLineRange)
-    #expect(
-      !getterEmojiEnds.contains { $0.line == 0 && $0.startCharacter == 4 && $0.endCharacter == 16 },
-      "getter:emoji must not carry the approximate end 16 — the exact token end is 9"
-    )
-    let getterMeiEnds = document.occurrences
-      .filter { $0.symbol == "scip-swift swiftpm UnicodeRange . `名前`()." }
-      .map(\.singleLineRange)
-    #expect(
-      !getterMeiEnds.contains { $0.line == 1 && $0.startCharacter == 4 && $0.endCharacter == 17 },
-      "getter:名前 must not carry the approximate end 17 — the exact token end is 10"
-    )
+      "local name", 4, 12, 16, "name reference inside the interpolation")
   }
 
   @Test("source with syntax errors still indexes with exact ends on valid regions")
@@ -389,34 +356,22 @@ struct IntegrationTests {
 
     // Parser.parse never throws: the corrupted file still yields a token map, and line 0 is
     // byte-identical, so its anchors hit `.present` tokens and keep exact ends.
-    let getterValueEnds = document.occurrences
-      .filter { $0.symbol == "scip-swift swiftpm BrokenSource . value()." }
+    let valueRanges = document.occurrences
+      .filter { $0.symbol == "scip-swift swiftpm BrokenSource . value." }
       .map(\.singleLineRange)
-    #expect(!getterValueEnds.isEmpty, "corrupted file must still emit getter:value occurrences")
     #expect(
-      getterValueEnds.contains { $0.line == 0 && $0.startCharacter == 4 && $0.endCharacter == 9 },
-      "getter:value must keep the exact token extent [4,9) on the untouched valid region"
-    )
-    #expect(
-      !getterValueEnds.contains { $0.line == 0 && $0.startCharacter == 4 && $0.endCharacter == 16 },
-      "getter:value must not fall back to the approximate end 16 (anchor hit the token map)"
-    )
+      valueRanges.contains { $0.line == 0 && $0.startCharacter == 4 && $0.endCharacter == 9 })
 
-    // tailValue's anchor rides on the stale index (line 6 from the valid compile) but the
-    // corrupted content only has 6 lines and none starts a token at that anchor, so the lookup
-    // misses and the occurrence carries the name-length approximate end:
-    // 4 + "getter:tailValue".utf8.count == 20.
-    let getterTailValueEnds = document.occurrences
-      .filter { $0.symbol == "scip-swift swiftpm BrokenSource . tailValue()." }
+    // tailValue's anchor, line 8 of the valid compile, is past the end of the corrupted content, so
+    // its end is approximated from its name's length.
+    let tailValueRanges = document.occurrences
+      .filter { $0.symbol == "scip-swift swiftpm BrokenSource . tailValue." }
       .map(\.singleLineRange)
-    #expect(!getterTailValueEnds.isEmpty, "corrupted file must still emit getter:tailValue occurrences")
     #expect(
-      getterTailValueEnds.contains { $0.line == 8 && $0.startCharacter == 4 && $0.endCharacter == 20 },
-      "getter:tailValue must carry the approximate end [8, 4..20) — its anchor missed the token map"
-    )
+      tailValueRanges.contains { $0.line == 8 && $0.startCharacter == 4 && $0.endCharacter == 13 })
   }
 
-  @Test("DocumentationFixture end-to-end: docs, exclusions, accessor inheritance, one parse per file, cache pair")
+  @Test("DocumentationFixture end-to-end: docs, exclusions, one parse per file, cache pair")
   func documentationFixtureEndToEnd() throws {
     let fixtureRepoPath = Self.documentationFixtureRepoPath()
     let fixtureBuildPath = (fixtureRepoPath as NSString).appendingPathComponent(".build")
@@ -476,7 +431,7 @@ struct IntegrationTests {
     )
     try expectDoc("scip-swift swiftpm DocumentationFixture . Documented#", "A documented container.", "class Documented")
     try expectDoc("scip-swift swiftpm DocumentationFixture . Documented#stored.", "A stored value with accessors.", "var stored definition")
-    try expectDoc("scip-swift swiftpm DocumentationFixture . Documented#frozen().", "Frozen constant.", "let frozen getter")
+    try expectDoc("scip-swift swiftpm DocumentationFixture . Documented#frozen.", "Frozen constant.", "let frozen")
     try expectDoc("scip-swift swiftpm DocumentationFixture . Documented#init().", "Makes a documented thing.", "init")
     try expectDoc(
       "scip-swift swiftpm DocumentationFixture . Documented#Whole#", "Documented container alias.",
@@ -490,20 +445,6 @@ struct IntegrationTests {
       document.symbols.first { $0.symbol == "scip-swift swiftpm DocumentationFixture . subtract()." }
     )
     #expect(subtract.documentation.isEmpty, "undocumented func must keep documentation empty")
-
-    // Accessor inheritance (research D3): synthesized accessor definitions share the property's
-    // name-token anchor and inherit its doc — no accessor special-casing anywhere. Explicit
-    // accessor bodies anchor at their own get/set keywords and are deliberately not covered.
-    let frozenGetter = try #require(document.symbols.first { $0.symbol == "scip-swift swiftpm DocumentationFixture . Documented#frozen()." })
-    #expect(
-      frozenGetter.documentation == ["Frozen constant."],
-      "getter:frozen must inherit the property doc"
-    )
-    let frozenSetter = try #require(document.symbols.first { $0.symbol == "scip-swift swiftpm DocumentationFixture . Documented#`frozen=`()." })
-    #expect(
-      frozenSetter.documentation == ["Frozen constant."],
-      "setter:frozen must inherit the property doc"
-    )
 
     // DOCS-02 end-to-end: every excluded comment class embeds DOCSMARKER and no documentation
     // field anywhere in the index contains it.
